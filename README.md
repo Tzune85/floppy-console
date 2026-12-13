@@ -1,21 +1,36 @@
-# Floppy Console
+# Floppy Console 💾
 
-Insert disk to play. A Windows 11 launcher for physical floppy game cartridges.
+**Modern games. Retro rituals.**
 
-## v0.1 — MVP
+Turn physical 3.5-inch floppy disks into game cartridges for modern PC gaming. Insert a disk, confirm the launch in a DOS-inspired interface, and let Steam start the game.
 
-- C# / .NET 10 / WPF; no external packages.
-- Steam AppID manifest (`cartridge.json`, version 1).
-- Floppy Console starts in the Windows notification area. A recognized cartridge opens the DOS-style window with the game title and an **Avvia** button. Windows may signal the window through the taskbar or a tray notification if another app holds focus.
-- A detected disk with a missing, unreadable or invalid manifest opens the window with a red **DISK READ ERROR** and a descending two-note sound once per insertion. After an observed ejection the panel shows **Inserisci un floppy** and disables **Avvia** until another valid cartridge is ready.
-- Click **Avvia** to play. A short block animation accompanies preparation. A successful launch request plays a four-note chiptune and hides the window in the tray. Double-click the tray icon to reopen it. F2 pauses or resumes monitoring and F10 exits.
-- Dry run by default; `--live` enables actual Steam launch.
-- One launch attempt per observed insertion, rearmed after two consecutive absent probes.
-- Simulated drive (a folder) for development without hardware.
+Floppy Console does not store games on floppy disks. Each disk holds a tiny manifest identifying a game already available through Steam. The game itself remains on your PC.
 
-## First run (PowerShell, Windows 11)
+## Current status — v0.1 (MVP)
 
-Install the .NET 10 SDK if needed: `winget install Microsoft.DotNet.SDK.10`. Open a new terminal.
+- Windows 11 desktop application built with C#, .NET 10 and WPF, with no external packages.
+- DOS-inspired interface with pixel-art diskette, custom title bar, application/tray icon, event log and keyboard shortcuts.
+- Runs in the Windows notification area and opens a launch prompt when a cartridge is detected. If Windows prevents focus stealing, the taskbar or tray notification can signal the prompt.
+- Explicit launch confirmation, animated progress blocks and a four-note 8-bit launch chime.
+- Red `DISK READ ERROR` and a descending two-note sound for missing, unreadable or invalid manifests, once per observed insertion.
+- Steam launch support, using a validated AppID.
+- Dry-run mode by default and a simulated drive for development without floppy hardware.
+- Physical drive status, including media format/capacity when reported by Windows.
+
+**Experimental:** real USB floppy detection and live Steam launches still need validation. The folder simulation has been exercised; the hardware behavior is not yet certified. The current UI is in Italian.
+
+## Requirements
+
+- Windows 11.
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to build and run from source.
+- Steam and access to the selected game for live launching; install the game in advance for immediate play.
+- Optional: a USB floppy drive and compatible, readable floppy disks.
+
+Install the SDK if needed, then open a new PowerShell terminal:
+
+```powershell
+winget install Microsoft.DotNet.SDK.10
+```
 
 From the repository root:
 
@@ -23,34 +38,50 @@ From the repository root:
 dotnet build .\src\FloppyConsole
 ```
 
-To check the monitor automatically with temporary folders, run:
+## Cartridge format
 
-```powershell
-dotnet run --project .\tests\Simulation
+A cartridge is a floppy disk containing a file named `cartridge.json` in its root directory. For example, the included [Cyberpunk 2077 sample](samples/cartridge/cartridge.json):
+
+```json
+{
+  "version": 1,
+  "title": "Cyberpunk 2077",
+  "platform": "steam",
+  "appId": 1091500
+}
 ```
 
-The check exercises the sample cartridge, a second game, duplicate prompt suppression, an invalid AppID, ejection and reinsertion. It also reports whether the monitor detected an immediate swap. When swapping cartridges manually, wait for `Rimozione rilevata.` in the log before inserting the next one.
+| Field | Requirement |
+| --- | --- |
+| `version` | Must be 1 |
+| `title` | Non-blank game title, at most 100 characters |
+| `platform` | `steam` (case-insensitive) |
+| `appId` | Positive unsigned 32-bit Steam AppID |
 
-On a Windows desktop, run the window check to exercise the tray, confirmation button, animation, chime playback request and return to the tray in dry run:
+The manifest must not exceed 4 KiB. No executable, shortcut or script is required on the disk. In v0.1, cartridges are prepared manually; an integrated writer is planned.
 
-```powershell
-dotnet run --project .\tests\Simulation -- --window
-```
+## Try it without a floppy drive
 
-To try the desktop window, open terminal 1 (no real drive required):
+In PowerShell, from the repository root, start the application (terminal 1):
 
 ```powershell
 dotnet run --project .\src\FloppyConsole -- --test-folder (Join-Path (Get-Location) "test-drive")
 ```
 
-Open terminal 2 in the same repository and simulate insertion:
+The application starts in the notification area. In terminal 2, from the same directory, simulate inserting a disk (use fresh folder names if these already exist):
 
 ```powershell
 Copy-Item .\samples\cartridge .\test-drive-staged -Recurse
 Rename-Item .\test-drive-staged test-drive
 ```
 
-The window displays Cyberpunk 2077 and waits for **Avvia**. Click it to see the animation, hear the chime and return to the tray. Open the window from the tray to see `SIMULAZIONE: steam://rungameid/1091500` logged once. Simulate removal and reinsertion:
+The window opens with **Cyberpunk 2077**. Click **Avvia** or press Enter to see the animation, hear the chime and return to the tray. Reopen the window from the tray to see the logged dry-run request:
+
+```text
+SIMULAZIONE: steam://rungameid/1091500
+```
+
+Simulate ejection and reinsertion:
 
 ```powershell
 Rename-Item .\test-drive test-drive-off
@@ -58,31 +89,96 @@ Start-Sleep -Seconds 3
 Rename-Item .\test-drive-off test-drive
 ```
 
-The window offers **Avvia** again. Use **Esci** or **F10** to exit the app. To actually launch via Steam repeat with `--live` and confirm with **Avvia**. Steam must be installed, the game accessible and installed for immediate play. The animation covers preparation of the request. Steam handles game startup.
+Wait for `Rimozione rilevata.` before reinserting if the monitor has not yet observed removal. A new launch prompt should appear. Use F10 to exit.
 
-## Physical drive (after the reader arrives)
+## Use a physical floppy drive
 
-With a physical drive selected, the status line shows its letter and current state. On each observed insertion the monitor asks Windows for the current medium's format and nominal capacity. If the driver exposes only filesystem capacity, the line labels that value `VOLUME`. Folder simulation displays its folder path.
-
-Copy `samples/cartridge/cartridge.json` onto a known-good, writable floppy. Verify the drive letter in Explorer. Then eject the disk and run:
+1. Connect the reader and check its drive letter in Windows Explorer.
+2. Copy the sample manifest (or your own valid manifest) to the root of a known-good writable floppy. Do not overwrite files you want to keep.
+3. Eject the disk, then run the application in dry-run mode:
 
 ```powershell
 dotnet run --project .\src\FloppyConsole -- --drive A:
 ```
 
-Insert it, check the log and observe whether repeated readiness probes activate the motor. Remove it for at least 12 seconds, then reinsert. Try another disk, a blank disk and a corrupt manifest. Use `--live` only after dry-run tests succeed. This version only accepts drives classified as removable by Windows.
+4. Insert the floppy and confirm the prompt. Inspect the event log and listen for motor activity during readiness polling.
+5. Remove the disk for at least 12 seconds and wait for observed removal before reinserting. Test another valid disk, a blank disk and an invalid manifest.
 
-## Security and limitations
+Once dry-run testing succeeds, enable real launching:
 
-The launcher constructs a fixed Steam URI from a positive numeric AppID. On confirmation it re-reads the manifest on a worker thread and compares its validated fields with the cartridge shown in the window. An unreadable or changed cartridge leaves an error in the window. Both live and dry-run modes require confirmation.
+```powershell
+dotnet run --project .\src\FloppyConsole -- --drive A: --live
+```
 
-Physical detection is provisional. The USB reader may not reliably report media readiness or may activate its motor during polling. Real mode currently probes every five seconds. Two absent readings are needed to rearm, so quick swaps may be missed and readiness errors may be mistaken for removal. A disk already present at startup is treated as an insertion. Pausing discards the current offer. After resuming, eject the disk and wait for observed removal before reinserting it. Ejection leaves running games alone. Use **Esci** to stop monitoring.
+Replace `A:` with the actual drive letter if needed. Only drives classified as removable by Windows are accepted by the physical monitor.
 
-## Next steps
+### Launch options
 
-1. Test the actual reader and choose the least intrusive media-change detection strategy.
-2. Add Steam library discovery and a cartridge writer with read-back verification.
-3. Add persistent settings, startup opt-in, per-cartridge artwork and label maker.
-4. Add other launchers using a locally configured allowlist, not executable paths from floppy.
+| Option | Behavior |
+| --- | --- |
+| No arguments | Monitor A: in dry-run mode |
+| `--drive A:` | Select a physical drive |
+| `--test-folder <path>` | Simulate media insertion/ejection using a folder |
+| `--live` | Enable actual Steam launch requests after confirmation |
 
-The desktop project builds with .NET 10. The monitor has been exercised in folder simulation. Physical drive behavior and live Steam launches still need testing.
+Choose either a physical drive or a simulated folder, not both. The launch animation represents preparation of the request, not the game's actual loading progress. Steam handles game startup.
+
+### Controls
+
+| Control | Action |
+| --- | --- |
+| Enter / Avvia | Confirm a ready cartridge |
+| F2 / Pausa | Pause or resume monitoring |
+| F10 / Esci | Exit the application |
+| Window close | Hide to the notification area |
+| Tray icon (double-click) | Reopen the window |
+
+## Security and hardware limitations
+
+- The application constructs a fixed Steam URI from the validated numeric AppID. It never executes arbitrary programs, scripts, commands or URLs supplied by a floppy.
+- Both dry-run and live modes require user confirmation. The manifest is read again on a worker thread before launching to detect unreadable or changed cartridges.
+- The monitor offers a cartridge once per observed insertion. Two consecutive absent probes are required before rearming. A disk already present at startup counts as an insertion.
+- Physical readiness is currently polled every five seconds (one second in folder simulation). Some USB readers may activate the motor, fail to report readiness reliably or miss quick swaps. Readiness errors may be mistaken for removal.
+- A pause discards the pending launch offer. After resuming, eject the disk and wait for observed removal before reinserting.
+- The physical status line displays the medium's format and nominal capacity when available. If Windows only exposes filesystem capacity, that value is labeled `VOLUME`.
+- Ejecting a cartridge does not close a running game. Exit the application to stop monitoring completely.
+
+## Development and testing
+
+```powershell
+dotnet build .\src\FloppyConsole
+dotnet run --project .\tests\Simulation
+dotnet run --project .\tests\Simulation -- --window
+```
+
+The simulation check covers the sample cartridge, a second game, invalid AppIDs, duplicate prompt suppression, ejection/reinsertion and media descriptions. It also reports whether an immediate swap was observed. The window check requires a Windows desktop and exercises the tray, confirmation button, animation, chime playback request and return to the tray in dry run.
+
+| Path | Purpose |
+| --- | --- |
+| `src/FloppyConsole/` | WPF desktop application, monitor and cartridge validation |
+| `src/FloppyConsole/Assets/` | Application icon |
+| `src/FloppyConsole/Audio/` | Embedded launch and disk-error sounds |
+| `samples/cartridge/` | Example game manifest |
+| `tests/Simulation/` | Hardware-free monitor and desktop checks |
+| `AGENTS.md` | Project conventions and instructions for coding agents |
+
+## Roadmap
+
+- [x] Retro launcher UI, custom window chrome and icon.
+- [x] Launch animation, chiptune and disk-error feedback.
+- [x] Steam manifest support and folder simulation.
+- [ ] Validate the physical USB reader and minimize mechanical polling.
+- [ ] Validate live Steam launching.
+- [ ] Cartridge Manager: Steam library discovery, cartridge creation and read-back verification.
+- [ ] Persistent settings, optional Windows startup and English/Italian localization.
+- [ ] Per-cartridge artwork and printable floppy labels.
+- [ ] Optional support for other launchers using locally configured launch targets.
+- [ ] Optional 3D-printable reader mount/enclosure (hardware measurements required).
+
+These are proposed directions, not features already available.
+
+## Contributing
+
+Issues and contributions are welcome. For hardware reports, include the reader model, Windows version, drive classification/letter, disk format and relevant log output. Never include private paths or personal data unnecessarily.
+
+Floppy Console is an independent project and is not affiliated with Steam or Valve.
