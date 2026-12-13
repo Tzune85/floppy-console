@@ -1,0 +1,240 @@
+using System;
+using System.ComponentModel;
+using System.IO;
+using System.Media;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Forms = System.Windows.Forms;
+
+namespace FloppyConsole;
+
+public partial class MainWindow : Window
+{
+    private readonly MonitorOptions _options;
+    private readonly Forms.NotifyIcon _tray;
+    private readonly System.Drawing.Icon _trayIcon;
+    private readonly CartridgeMonitor _monitor;
+    private readonly SoundPlayer _chime;
+    private readonly SoundPlayer _diskErrorSound;
+    private Cartridge? _pending;
+    private CancellationTokenSource? _launch;
+    private CancellationTokenSource? _cts;
+    private Task? _worker;
+    private bool _exiting;
+
+    internal MainWindow(MonitorOptions options)
+    {
+        InitializeComponent();
+        _options = options;
+        _monitor = new CartridgeMonitor(options, Receive);
+        _chime = new SoundPlayer(typeof(MainWindow).Assembly.GetManifestResourceStream("FloppyConsole.Launch.wav")!);
+        _diskErrorSound = new SoundPlayer(typeof(MainWindow).Assembly.GetManifestResourceStream("FloppyConsole.DiskError.wav")!);
+        SourceLabel.Text = options.IsSimulation ? "CARTELLA" : "DRIVE " + options.Root.TrimEnd('\\');
+        if (options.IsSimulation)
+        {
+            SourceText.Text = options.Root;
+            SourceText.ToolTip = options.Root;
+        }
+        ModeText.Text = options.Live ? "AVVIO REALE" : "DRY RUN";
+        if (options.Live) ModeBox.Background = (Brush)FindResource("Amber");
+        var menu = new Forms.ContextMenuStrip();
+        menu.Items.Add("Apri", null, (_, _) => Dispatcher.Invoke(ShowWindow));
+        menu.Items.Add("Esci", null, (_, _) => Dispatcher.Invoke(ExitApp));
+        var iconUri = new Uri("/FloppyConsole;component/Assets/floppy-console.ico", UriKind.Relative);
+        using var iconStream = Application.GetResourceStream(iconUri).Stream;
+        _trayIcon = new System.Drawing.Icon(iconStream, Forms.SystemInformation.SmallIconSize);
+        _tray = new Forms.NotifyIcon
+        {
+            Icon = _trayIcon,
+            Text = "Floppy Console",
+            ContextMenuStrip = menu,
+            Visible = true
+        };
+        _tray.DoubleClick += (_, _) => Dispatcher.Invoke(ShowWindow);
+        _tray.BalloonTipClicked += (_, _) => Dispatcher.Invoke(ShowWindow);
+        StartMonitor();
+    }
+
+    private void StartMonitor()
+    {
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+        ToggleButton.Content = "Pausa";
+        SetDriveStatus(_monitor.Handled ? "REINSERT" : "WAITING");
+        Report(_monitor.Handled ? "Espelli e reinserisci il floppy" : "MONITOR ATTIVO", "Monitoraggio avviato.");
+        _worker = Task.Run(() => _monitor.RunAsync(token), token);
+    }
+
+    private void Receive(DriveUpdate update)
+    {
+        if (Dispatcher.HasShutdownStarted) return;
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (_exiting || _cts is not { IsCancellationRequested: false }) return;
+            _launch?.Cancel();
+            _pending = update.Ready;
+            LaunchButton.IsEnabled = _pending is not null && _launch is null;
+            SetDriveStatus(update.State switch
+            {
+                DriveState.DiskError => "DISK ERROR",
+                DriveState.ReaderError => "DRIVE ERROR",
+                _ => update.State.ToString().ToUpperInvariant()
+            }, update.MediaDescription);
+            Report(update.Status, update.Message, update.IsDiskReadError);
+            if (update.IsDiskReadError)
+            {
+                ShowWindow();
+                PlaySound(_diskErrorSound);
+            }
+            else if (_pending is not null && !ShowWindow())
+                _tray.ShowBalloonTip(3000, "Floppy Console", _pending.Title + " — cartuccia pronta.", Forms.ToolTipIcon.Info);
+        });
+    }
+
+    private void SetDriveStatus(string status, string? media = null)
+    {
+        if (_options.IsSimulation) return;
+        SourceText.Text = media is null ? $"│  {status}" : $"│  {media}  │  {status}";
+        SourceText.ToolTip = SourceLabel.Text + "  " + SourceText.Text;
+    }
+
+    private void Report(string status, string? message, bool diskReadError = false)
+    {
+        StatusText.Text = status;
+        StatusText.SetResourceReference(TextBlock.ForegroundProperty, diskReadError ? "DiskErrorRed" : "Amber");
+        if (message is not null) Log(message);
+    }
+
+    private void Log(string message)
+    {
+        LogList.Items.Add(new { Time = DateTime.Now.ToString("HH:mm:ss"), Message = message });
+        if (LogList.Items.Count > 200) LogList.Items.RemoveAt(0);
+        LogList.ScrollIntoView(LogList.Items[LogList.Items.Count - 1]);
+    }
+
+    private void PlaySound(SoundPlayer sound)
+    {
+        try { sound.Play(); }
+        catch (Exception ex) { Log("Audio non disponibile: " + ex.Message); }
+    }
+
+    private async void Launch_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pending is not { } cartridge || _launch is not null || _exiting) return;
+        _pending = null;
+        LaunchButton.IsEnabled = false;
+        using var launch = new CancellationTokenSource();
+        _launch = launch;
+        var token = launch.Token;
+        BootProgress.Visibility = Visibility.Visible;
+        try
+        {
+            const int blocks = 10;
+            for (int step = 0; step < blocks; step++)
+            {
+                BootProgress.Text = "AVVIO  " + new string('█', step + 1) + new string('░', blocks - step - 1);
+                await Task.Delay(90, token);
+            }
+            // A swap between polls must not launch the game from a stale prompt.
+            await Task.Run(() =>
+            {
+                token.ThrowIfCancellationRequested();
+                if (Cartridge.Read(_options.Root) != cartridge)
+                    throw new InvalidDataException("La cartuccia è cambiata.");
+                token.ThrowIfCancellationRequested();
+                if (_options.Live) cartridge.Launch();
+            }, token);
+            token.ThrowIfCancellationRequested();
+            Report(cartridge.Title!, (_options.Live ? "Richiesta di avvio: " : "SIMULAZIONE: ") + cartridge.LaunchUri);
+            PlaySound(_chime);
+            Hide();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (!token.IsCancellationRequested)
+                Report("AVVIO NON RIUSCITO", ex.Message + " — espelli e reinserisci per riprovare.");
+        }
+        finally
+        {
+            BootProgress.Visibility = Visibility.Collapsed;
+            _launch = null;
+            LaunchButton.IsEnabled = _pending is not null;
+        }
+    }
+
+    private async void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (Keyboard.Modifiers != ModifierKeys.None || (key != Key.F2 && key != Key.F10)) return;
+        e.Handled = true;
+        if (e.IsRepeat) return;
+        if (key == Key.F10) ExitApp();
+        else if (ToggleButton.IsEnabled) await ToggleMonitorAsync();
+    }
+
+    private async void Toggle_Click(object sender, RoutedEventArgs e) => await ToggleMonitorAsync();
+
+    private async Task ToggleMonitorAsync()
+    {
+        if (_cts is null) { StartMonitor(); return; }
+        ToggleButton.IsEnabled = false;
+        _pending = null;
+        LaunchButton.IsEnabled = false;
+        _launch?.Cancel();
+        var cts = _cts;
+        cts.Cancel();
+        try { if (_worker is not null) await _worker; }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            cts.Dispose();
+            _cts = null;
+            _worker = null;
+            ToggleButton.Content = "Riprendi";
+            ToggleButton.IsEnabled = true;
+            SetDriveStatus("PAUSED");
+            Report("PAUSA", "Monitoraggio sospeso.");
+        }
+    }
+
+    private bool ShowWindow()
+    {
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        return Activate();
+    }
+    private void Minimize_Click(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+
+    private void MaximizeRestore_Click(object sender, RoutedEventArgs e)
+    {
+        if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
+        else SystemCommands.MaximizeWindow(this);
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+    private void Exit_Click(object sender, RoutedEventArgs e) => ExitApp();
+    private void ExitApp()
+    {
+        if (_exiting) return;
+        _exiting = true;
+        _cts?.Cancel();
+        _launch?.Cancel();
+        _chime.Dispose();
+        _diskErrorSound.Dispose();
+        _tray.Visible = false;
+        _tray.ContextMenuStrip?.Dispose();
+        _tray.Dispose();
+        _trayIcon.Dispose();
+        Application.Current.Shutdown();
+    }
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!_exiting) { e.Cancel = true; Hide(); }
+        base.OnClosing(e);
+    }
+}

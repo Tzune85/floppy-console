@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Assets/floppy-console.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets/floppy-console.ico" />
+    <EmbeddedResource Include="Audio/Launch.wav" LogicalName="FloppyConsole.Launch.wav" />
+    <EmbeddedResource Include="Audio/DiskError.wav" LogicalName="FloppyConsole.DiskError.wav" />
+    <InternalsVisibleTo Include="Simulation" />
+  </ItemGroup>
+</Project>

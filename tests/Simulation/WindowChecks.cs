@@ -1,0 +1,160 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using FloppyConsole;
+
+internal static class WindowChecks
+{
+    public static void Run()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try { CheckWindow(); }
+            catch (Exception ex) { failure = ex; }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        if (failure is not null) throw new InvalidOperationException("Window check failed.", failure);
+    }
+
+    private static void CheckWindow()
+    {
+        var temp = Directory.CreateTempSubdirectory("floppy-window-");
+        var slot = Path.Combine(temp.FullName, "drive");
+        var disk = temp.CreateSubdirectory("sample").FullName;
+        var blank = temp.CreateSubdirectory("blank").FullName;
+        var second = temp.CreateSubdirectory("second").FullName;
+        File.WriteAllText(Path.Combine(second, "cartridge.json"), """{"version":1,"title":"Portal","platform":"steam","appId":400}""");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "sample.json"), Path.Combine(disk, "cartridge.json"));
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var window = new MainWindow(MonitorOptions.Parse(["--test-folder", slot]))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000,
+            ShowInTaskbar = false, ShowActivated = false
+        };
+        var launch = (Button)window.FindName("LaunchButton");
+        var status = (TextBlock)window.FindName("StatusText");
+        var progress = (TextBlock)window.FindName("BootProgress");
+        var log = (ListBox)window.FindName("LogList");
+        int Requests() => log.Items.Cast<object>().Count(item => item.ToString()!.Contains("SIMULAZIONE: steam://rungameid/"));
+        void Click() => launch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        async Task Exercise()
+        {
+            await WaitFor(() => status.Text == "Inserisci un floppy", "empty slot");
+            if (window.IsVisible || launch.IsEnabled) throw new Exception("Expected idle tray.");
+            Directory.Move(blank, slot);
+            await WaitFor(() => status.Text == "DISK READ ERROR" && window.IsVisible, "blank disk error from tray");
+            if (launch.IsEnabled || status.Foreground != window.FindResource("DiskErrorRed"))
+                throw new Exception("Expected a red, non-launchable disk error.");
+            await CheckChrome(window);
+            await Task.Delay(2200);
+            if (window.IsVisible) throw new Exception("Repeated error prompt for the same disk.");
+            Directory.Move(slot, blank);
+            await WaitFor(() => status.Text == "Inserisci un floppy", "blank disk ejection");
+            if (status.Foreground == window.FindResource("DiskErrorRed"))
+                throw new Exception("Read error color persisted after ejection.");
+            Directory.Move(disk, slot);
+            await WaitFor(() => launch.IsEnabled && window.IsVisible, "cartridge prompt");
+            if (status.Text != "Cyberpunk 2077" || Requests() != 0) throw new Exception("Unexpected initial prompt.");
+            Click();
+            Click();
+            if (launch.IsEnabled || !progress.IsVisible) throw new Exception("Expected loading animation.");
+            string firstFrame = progress.Text;
+            await WaitFor(() => progress.IsVisible && progress.Text != firstFrame, "animated blocks");
+            await WaitFor(() => !window.IsVisible, "return to tray");
+            await Task.Delay(1500);
+            if (window.IsVisible || Requests() != 1) throw new Exception("Expected a single confirmed request.");
+            if (log.Items.Cast<object>().Any(item => item.ToString()!.Contains("Audio non disponibile")))
+                throw new Exception("Chime playback failed.");
+            Directory.Move(slot, disk);
+            await WaitFor(() => status.Text == "Inserisci un floppy", "ejection");
+            Directory.Move(disk, slot);
+            await WaitFor(() => launch.IsEnabled && window.IsVisible, "second insertion");
+            Directory.Move(slot, disk);
+            await WaitFor(() => !launch.IsEnabled && status.Text == "Inserisci un floppy", "unconfirmed ejection");
+            Click();
+            if (Requests() != 1 || progress.IsVisible) throw new Exception("Ejected cartridge was actionable.");
+            Directory.Move(second, slot);
+            await WaitFor(() => launch.IsEnabled && status.Text == "Portal", "new game after unconfirmed ejection");
+            if (Requests() != 1) throw new Exception("New cartridge launched without confirmation.");
+            File.WriteAllText(Path.Combine(slot, "cartridge.json"), "{}");
+            Click();
+            await WaitFor(() => status.Text == "AVVIO NON RIUSCITO", "changed manifest");
+            if (!window.IsVisible || launch.IsEnabled || Requests() != 1) throw new Exception("Stale prompt launched.");
+        }
+
+        Exception? failure = null;
+        app.Startup += async (_, _) =>
+        {
+            try { await Exercise(); }
+            catch (Exception ex) { failure = ex; }
+            finally { ((Button)window.FindName("ExitButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
+        };
+        try { app.Run(); }
+        finally { temp.Delete(recursive: true); }
+        if (failure is not null) throw new InvalidOperationException("Cartridge workflow failed.", failure);
+        Console.WriteLine("Passed: tray, insertion prompt, confirmation, animation, single launch, tray return and stale cartridge rejection.");
+    }
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendMessage(nint hwnd, uint message, nint wParam, nint lParam);
+
+    private static async Task CheckChrome(Window window)
+    {
+        var hwnd = new WindowInteropHelper(window).Handle;
+        var panel = (FrameworkElement)window.Content;
+        var maximize = (Button)window.FindName("MaximizeButton");
+        var minimize = (Button)window.FindName("MinimizeButton");
+        var close = (Button)window.FindName("CloseButton");
+
+        static nint ScreenPoint(Point point) => ((int)point.X & 0xFFFF) | ((int)point.Y << 16);
+        void CheckHit(Point point, int expected)
+        {
+            nint hit = SendMessage(hwnd, 0x0084 /* WM_NCHITTEST */, 0, ScreenPoint(point));
+            if (hit != expected) throw new Exception($"Chrome hit test at {point}: expected {expected}, got {hit}.");
+        }
+
+        window.UpdateLayout();
+        var caption = panel.PointToScreen(new Point(120, 17));
+        CheckHit(caption, 2); // HTCAPTION enables dragging and the system menu.
+        CheckHit(panel.PointToScreen(new Point(1, panel.ActualHeight / 2)), 10); // HTLEFT
+        CheckHit(panel.PointToScreen(new Point(panel.ActualWidth - 2, panel.ActualHeight - 2)), 17); // HTBOTTOMRIGHT
+        foreach (var button in new[] { minimize, maximize, close })
+            CheckHit(button.PointToScreen(new Point(button.ActualWidth / 2, button.ActualHeight / 2)), 1); // HTCLIENT
+
+        maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await WaitFor(() => window.WindowState == WindowState.Maximized && (string)maximize.ToolTip == "Ripristina", "maximize");
+        maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await WaitFor(() => window.WindowState == WindowState.Normal, "restore");
+        SendMessage(hwnd, 0x00A3 /* WM_NCLBUTTONDBLCLK */, 2, ScreenPoint(caption));
+        await WaitFor(() => window.WindowState == WindowState.Maximized, "caption double-click");
+        maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await WaitFor(() => window.WindowState == WindowState.Normal, "caption restore");
+        minimize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await WaitFor(() => window.WindowState == WindowState.Minimized, "minimize");
+        SystemCommands.RestoreWindow(window);
+        await WaitFor(() => window.WindowState == WindowState.Normal, "taskbar restore");
+        close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await WaitFor(() => !window.IsVisible, "close to tray");
+        Console.WriteLine("Passed: native caption and resize hit tests, caption buttons, double-click maximize, close to tray.");
+    }
+
+    private static async Task WaitFor(Func<bool> condition, string step)
+    {
+        var clock = Stopwatch.StartNew();
+        while (!condition())
+        {
+            if (clock.Elapsed.TotalSeconds > 8) throw new TimeoutException(step);
+            await Task.Delay(25);
+        }
+    }
+}
