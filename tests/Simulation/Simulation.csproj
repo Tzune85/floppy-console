@@ -8,6 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/FloppyConsole/FloppyConsole.csproj" />
-    <None Include="../../samples/cartridge/cartridge.json" Link="sample.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/sample.json" TargetPath="sample.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
