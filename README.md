@@ -40,7 +40,7 @@ dotnet build .\src\FloppyConsole
 
 ## Cartridge format
 
-A cartridge is a floppy disk containing a file named `cartridge.json` in its root directory. For example, the included [Cyberpunk 2077 sample](samples/cartridge/cartridge.json):
+A cartridge is a floppy disk containing a file named `cartridge.json` in its root directory. For example:
 
 ```json
 {
@@ -58,7 +58,31 @@ A cartridge is a floppy disk containing a file named `cartridge.json` in its roo
 | `platform` | `steam` (case-insensitive) |
 | `appId` | Positive unsigned 32-bit Steam AppID |
 
-The manifest must not exceed 4 KiB. No executable, shortcut or script is required on the disk. In v0.1, cartridges are prepared manually; an integrated writer is planned.
+The manifest must not exceed 4 KiB. No executable, shortcut or script is required on the disk. Use the export script below to prepare local manifests; an integrated writer is planned.
+
+## Generate cartridges from your installed Steam games
+
+From the repository root in PowerShell:
+
+```powershell
+.\scripts\Export-SteamCartridges.ps1
+```
+
+The script discovers Steam libraries using the Windows registry and Steam's `libraryfolders.vdf`, including libraries on different fixed drives. You can add a missing Steam library path manually, then select specific libraries or press Enter to use all of them. It reads installed app manifests instead of recursively scanning entire disks.
+
+Each exported app gets a directory such as:
+
+```text
+cartridges/
+  Cyberpunk 2077 [1091500]/
+    cartridge.json
+  Portal [400]/
+    cartridge.json
+```
+
+The output is UTF-8 without a BOM and follows the version 1 cartridge format. Duplicate AppIDs in the selected libraries are consolidated and existing output files are not overwritten. The entire `cartridges/` directory is ignored by Git. No games are copied, no network requests are made, and no floppy is written automatically. Copy the desired `cartridge.json` to the root of a floppy yourself.
+
+The script uses Steam's installed-state flag and checks the installation directory. Steam app manifests can also represent tools, runtimes or dedicated servers; review the exported files before using them. Other launchers are not supported yet. The export script still needs validation on a Windows machine with Steam installed.
 
 ## Try it without a floppy drive
 
@@ -71,11 +95,12 @@ dotnet run --project .\src\FloppyConsole -- --test-folder (Join-Path (Get-Locati
 The application starts in the notification area. In terminal 2, from the same directory, simulate inserting a disk (use fresh folder names if these already exist):
 
 ```powershell
-Copy-Item .\samples\cartridge .\test-drive-staged -Recurse
+New-Item -ItemType Directory .\test-drive-staged
+Copy-Item .\tests\Simulation\Fixtures\sample.json .\test-drive-staged\cartridge.json
 Rename-Item .\test-drive-staged test-drive
 ```
 
-The window opens with **Cyberpunk 2077**. Click **Avvia** or press Enter to see the animation, hear the chime and return to the tray. Reopen the window from the tray to see the logged dry-run request:
+The window opens with **Cyberpunk 2077** (or the title of your own exported manifest if you used one instead). Click **Avvia** or press Enter to see the animation, hear the chime and return to the tray. Reopen the window from the tray to see the logged dry-run request:
 
 ```text
 SIMULAZIONE: steam://rungameid/1091500
@@ -94,7 +119,7 @@ Wait for `Rimozione rilevata.` before reinserting if the monitor has not yet obs
 ## Use a physical floppy drive
 
 1. Connect the reader and check its drive letter in Windows Explorer.
-2. Copy the sample manifest (or your own valid manifest) to the root of a known-good writable floppy. Do not overwrite files you want to keep.
+2. Copy an exported or manually created manifest to the root of a known-good writable floppy. Do not overwrite files you want to keep.
 3. Eject the disk, then run the application in dry-run mode:
 
 ```powershell
@@ -158,7 +183,9 @@ The simulation check covers the sample cartridge, a second game, invalid AppIDs,
 | `src/FloppyConsole/` | WPF desktop application, monitor and cartridge validation |
 | `src/FloppyConsole/Assets/` | Application icon |
 | `src/FloppyConsole/Audio/` | Embedded launch and disk-error sounds |
-| `samples/cartridge/` | Example game manifest |
+| `scripts/` | Interactive Steam cartridge exporter |
+| `cartridges/` | Local generated manifests (Git-ignored) |
+| `tests/Simulation/Fixtures/` | Independent automated test fixture |
 | `tests/Simulation/` | Hardware-free monitor and desktop checks |
 | `AGENTS.md` | Project conventions and instructions for coding agents |
 
@@ -169,7 +196,8 @@ The simulation check covers the sample cartridge, a second game, invalid AppIDs,
 - [x] Steam manifest support and folder simulation.
 - [ ] Validate the physical USB reader and minimize mechanical polling.
 - [ ] Validate live Steam launching.
-- [ ] Cartridge Manager: Steam library discovery, cartridge creation and read-back verification.
+- [x] Standalone PowerShell Steam cartridge exporter (Windows validation pending).
+- [ ] Cartridge Manager: integrated Steam library discovery, cartridge creation and read-back verification.
 - [ ] Persistent settings, optional Windows startup and English/Italian localization.
 - [ ] Per-cartridge artwork and printable floppy labels.
 - [ ] Optional support for other launchers using locally configured launch targets.
