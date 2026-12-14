@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -42,7 +43,8 @@ internal static class WindowChecks
         var disk = temp.CreateSubdirectory("sample").FullName;
         var blank = temp.CreateSubdirectory("blank").FullName;
         var second = temp.CreateSubdirectory("second").FullName;
-        File.WriteAllText(Path.Combine(second, "cartridge.json"), """{"version":1,"title":"Portal","platform":"steam","appId":400}""");
+        File.WriteAllText(Path.Combine(second, "cartridge.json"),
+            """{"version":1,"title":"\u202ePortal\u202c\n","platform":"steam","appId":400}""", new UTF8Encoding(true));
         File.Copy(Path.Combine(AppContext.BaseDirectory, "sample.json"), Path.Combine(disk, "cartridge.json"));
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var options = MonitorOptions.Parse(["--test-folder", slot, "--dry-run"]);
@@ -55,6 +57,7 @@ internal static class WindowChecks
         var launch = (Button)window.FindName("LaunchButton");
         var status = (TextBlock)window.FindName("StatusText");
         var progress = (TextBlock)window.FindName("BootProgress");
+        var target = (TextBlock)window.FindName("LaunchTargetText");
         var log = (ListBox)window.FindName("LogList");
         int Requests() => log.Items.Cast<MainWindow.LogEntry>().Count(item => item.Message.Contains("SIMULAZIONE: steam://rungameid/"));
         var visibilityTrace = new List<string>();
@@ -63,15 +66,27 @@ internal static class WindowChecks
             $"{clock.ElapsedMilliseconds} ms: IsVisible={window.IsVisible}, State={window.WindowState}, Status={status.Text}, Requests={Requests()}");
         string Snapshot() => $"Visible={window.IsVisible}, WindowState={window.WindowState}, " +
             $"Requests={Requests()}, Status={status.Text}, LaunchEnabled={launch.IsEnabled}, Progress={progress.Visibility}";
+        void CheckTarget(string? label, string? uri = null)
+        {
+            if (label is null)
+            {
+                if (target.Visibility != Visibility.Collapsed || target.Text != "" || target.ToolTip is not null)
+                    throw new Exception("Stale launch target remains visible. " + Snapshot());
+            }
+            else if (!target.IsVisible || target.Text != label || !Equals(target.ToolTip, uri))
+                throw new Exception($"Incorrect launch target: {target.Text}, {target.ToolTip}. " + Snapshot());
+        }
         void Click() => launch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         async Task Exercise()
         {
             await WaitFor(() => status.Text == "Inserisci un floppy", "empty slot");
             if (window.IsVisible || launch.IsEnabled) throw new Exception("Expected idle tray.");
+            CheckTarget(null);
             Directory.Move(blank, slot);
             await WaitFor(() => status.Text == "DISK READ ERROR" && window.IsVisible, "blank disk error from tray");
             if (launch.IsEnabled || status.Foreground != window.FindResource("DiskErrorRed"))
                 throw new Exception("Expected a red, non-launchable disk error.");
+            CheckTarget(null);
             await CheckChrome(window);
             await Task.Delay(2200);
             if (window.IsVisible) throw new Exception("Repeated error prompt for the same disk.");
@@ -82,16 +97,19 @@ internal static class WindowChecks
             Directory.Move(disk, slot);
             await WaitFor(() => launch.IsEnabled && window.IsVisible, "cartridge prompt");
             if (status.Text != "Cyberpunk 2077" || Requests() != 0) throw new Exception("Unexpected initial prompt.");
+            CheckTarget("Steam AppID: 1091500", "steam://rungameid/1091500");
             probe.FailReadiness = true;
             int ReaderErrors() => log.Items.Cast<MainWindow.LogEntry>().Count(item => item.Message == "Simulated reader failure");
             await WaitFor(() => ReaderErrors() == 1, "reader failure with pending offer");
             await Task.Delay(2200);
             if (!launch.IsEnabled || status.Text != "Cyberpunk 2077" || ReaderErrors() != 1)
                 throw new Exception("Reader error destroyed the pending offer or repeated.");
+            CheckTarget("Steam AppID: 1091500", "steam://rungameid/1091500");
             probe.FailReadiness = false;
             Click();
             Click();
             if (launch.IsEnabled || !progress.IsVisible) throw new Exception("Expected loading animation.");
+            CheckTarget("Steam AppID: 1091500", "steam://rungameid/1091500");
             string firstFrame = progress.Text;
             await WaitFor(() => progress.IsVisible && progress.Text != firstFrame, "animated blocks");
             await WaitFor(() => !window.IsVisible, "return to tray");
@@ -100,6 +118,7 @@ internal static class WindowChecks
                 throw new Exception($"Expected exactly one confirmed request. {Snapshot()}");
             if (window.IsVisible)
                 throw new Exception($"Window became visible again after the confirmed request. {Snapshot()}");
+            CheckTarget(null);
             if (log.Items.Cast<MainWindow.LogEntry>().Any(item => item.Message.Contains("Audio non disponibile")))
                 throw new Exception("Chime playback failed.");
             Directory.Move(slot, disk);
@@ -108,15 +127,18 @@ internal static class WindowChecks
             await WaitFor(() => launch.IsEnabled && window.IsVisible, "second insertion");
             Directory.Move(slot, disk);
             await WaitFor(() => !launch.IsEnabled && status.Text == "Inserisci un floppy", "unconfirmed ejection");
+            CheckTarget(null);
             Click();
             if (Requests() != 1 || progress.IsVisible) throw new Exception("Ejected cartridge was actionable.");
             Directory.Move(second, slot);
             await WaitFor(() => launch.IsEnabled && status.Text == "Portal", "new game after unconfirmed ejection");
             if (Requests() != 1) throw new Exception("New cartridge launched without confirmation.");
+            CheckTarget("Steam AppID: 400", "steam://rungameid/400");
             File.WriteAllText(Path.Combine(slot, "cartridge.json"), "{}");
             Click();
             await WaitFor(() => status.Text == "AVVIO NON RIUSCITO", "changed manifest");
             if (!window.IsVisible || launch.IsEnabled || Requests() != 1) throw new Exception("Stale prompt launched.");
+            CheckTarget(null);
         }
 
         Exception? failure = null;
@@ -138,7 +160,7 @@ internal static class WindowChecks
         try { app.Run(); }
         finally { temp.Delete(recursive: true); }
         if (failure is not null) throw new InvalidOperationException("Cartridge workflow failed.", failure);
-        Console.WriteLine("Passed: tray, insertion prompt, confirmation, animation, single launch, tray return and stale cartridge rejection.");
+        Console.WriteLine("Passed: tray, insertion prompt, confirmation, animation, single launch, tray return, safe title, BOM, AppID preview and stale cartridge rejection.");
     }
 
     [DllImport("user32.dll", EntryPoint = "SendMessageW")]

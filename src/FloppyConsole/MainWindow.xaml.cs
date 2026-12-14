@@ -91,6 +91,7 @@ public partial class MainWindow : Window
             }
             _launch?.Cancel();
             _pending = update.Ready;
+            SetLaunchTarget(_pending);
             LaunchButton.IsEnabled = _pending is not null && _launch is null;
             SetDriveStatus(update.State switch
             {
@@ -105,8 +106,15 @@ public partial class MainWindow : Window
                 PlaySound(_diskErrorSound);
             }
             else if (_pending is not null && !ShowWindow())
-                _tray.ShowBalloonTip(3000, "Floppy Console", _pending.Title + " — cartuccia pronta.", Forms.ToolTipIcon.Info);
+                _tray.ShowBalloonTip(3000, "Floppy Console", _pending.DisplayTitle + " — " + _pending.AppIdLabel, Forms.ToolTipIcon.Info);
         });
+    }
+
+    private void SetLaunchTarget(Cartridge? cartridge)
+    {
+        LaunchTargetText.Text = cartridge?.AppIdLabel ?? "";
+        LaunchTargetText.ToolTip = cartridge?.LaunchUri;
+        LaunchTargetText.Visibility = cartridge is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void SetDriveStatus(string status, string? media = null)
@@ -161,7 +169,7 @@ public partial class MainWindow : Window
             if (_exiting) return;
             var message = (_options.Live ? "Richiesta di avvio: " : "SIMULAZIONE: ") + cartridge.LaunchUri;
             if (!token.IsCancellationRequested && _pending is null)
-                Report(cartridge.Title!, message);
+                Report(cartridge.DisplayTitle, message);
             else
                 Log(message);
             PlaySound(_chime);
@@ -183,6 +191,7 @@ public partial class MainWindow : Window
             if (!_exiting)
             {
                 BootProgress.Visibility = Visibility.Collapsed;
+                SetLaunchTarget(_pending);
                 LaunchButton.IsEnabled = _pending is not null;
             }
         }
@@ -205,6 +214,7 @@ public partial class MainWindow : Window
         if (_cts is null) { StartMonitor(); return; }
         ToggleButton.IsEnabled = false;
         _pending = null;
+        SetLaunchTarget(null);
         LaunchButton.IsEnabled = false;
         _launch?.Cancel();
         var cts = _cts;

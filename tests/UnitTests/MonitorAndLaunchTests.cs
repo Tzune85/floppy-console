@@ -108,6 +108,32 @@ public class MonitorAndLaunchTests
     }
 
     [TestMethod]
+    public async Task MonitorPublishesSafeTitleAndPreservesRawCartridge()
+    {
+        var original = Portal with { Title = "\u202EPortal\r\n" };
+        var probe = new Probe { Read = () => original };
+        var reports = new List<DriveUpdate>();
+        var monitor = new CartridgeMonitor(Simulation, reports.Add, new DriveAccess(probe));
+        await monitor.PollAsync(default);
+        var offer = reports.Single(r => r.State == DriveState.Ready);
+        Assert.AreEqual("Portal", offer.Status);
+        Assert.AreEqual(original, offer.Ready);
+        Assert.AreEqual(400u, offer.Ready!.AppId);
+    }
+
+    [TestMethod]
+    public async Task ChangedRawTitleWithIdenticalDisplayNeverDispatches()
+    {
+        var modified = Portal with { Title = "\u202EPortal" };
+        Assert.AreEqual(Portal.DisplayTitle, modified.DisplayTitle);
+        var probe = new Probe { Read = () => modified };
+        var launcher = new Launcher();
+        var service = new LaunchService(new DriveAccess(probe), launcher, MonitorOptions.Parse([]));
+        await Assert.ThrowsExceptionAsync<InvalidDataException>(() => service.RequestAsync(Portal, default));
+        Assert.AreEqual(0, launcher.Requests);
+    }
+
+    [TestMethod]
     public async Task CancellationAfterDispatchDoesNotHideSuccessfulRequest()
     {
         using var stop = new CancellationTokenSource();

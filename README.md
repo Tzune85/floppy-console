@@ -21,7 +21,7 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 
 **Experimental:** the Windows desktop workflow, local standalone EXE in folder dry-run mode, single-instance protection and empty USB reader polling/pause have been checked. Reading physical floppy disks and launching Steam games for real still need validation. The current UI is in Italian.
 
-The stability and testability fixes on `main` (PR #1) are not yet included in the published v0.1.0 package.
+The stability, testability and cartridge compatibility changes in the development source are not yet included in the published v0.1.0 package.
 
 ## Download and run
 
@@ -84,7 +84,7 @@ A cartridge is a floppy disk containing a file named `cartridge.json` in its roo
 | `platform` | `steam` (case-insensitive) |
 | `appId` | Positive unsigned 32-bit Steam AppID |
 
-The manifest must not exceed 4 KiB. No executable, shortcut or script is required on the disk. Use the export script below to prepare local manifests; an integrated writer is planned.
+In the development build, the manifest must be UTF-8, with or without a UTF-8 BOM. The 4 KiB limit includes the BOM. UTF-16 is not supported. The original title is retained for cartridge validation; visible titles collapse whitespace/control characters and omit invisible Unicode formatting characters (including bidi controls). Titles consisting entirely of removed characters display a fallback label. No executable, shortcut or script is required on the disk. Use the export script below to prepare local manifests; an integrated writer is planned.
 
 ## Generate cartridges from your installed Steam games
 
@@ -126,7 +126,7 @@ Copy-Item .\tests\Simulation\Fixtures\sample.json .\test-drive-staged\cartridge.
 Rename-Item .\test-drive-staged test-drive
 ```
 
-The window opens with **Cyberpunk 2077** (or the title of your own exported manifest if you used one instead). Click **Avvia** or press Enter to see the animation, hear the chime and return to the tray. Reopen the window from the tray to see the logged dry-run request:
+The window opens with **Cyberpunk 2077** (or the title of your own exported manifest if you used one instead). Check the displayed Steam AppID (hover over it to see the fixed Steam URI), then click **Avvia** or press Enter to see the animation, hear the chime and return to the tray. Reopen the window from the tray to see the logged dry-run request:
 
 ```text
 SIMULAZIONE: steam://rungameid/1091500
@@ -188,6 +188,7 @@ Choose either a physical drive or a simulated folder, not both. `--live` and `--
 ## Security and hardware limitations
 
 - The application constructs a fixed Steam URI from the validated numeric AppID. It never executes arbitrary programs, scripts, commands or URLs supplied by a floppy.
+- The title is supplied by the manifest, not verified against Steam. Check the displayed AppID before confirmation. The prompt and tray notification use the sanitized display title; the original manifest is still compared during launch revalidation.
 - Both dry-run and live modes require user confirmation. The manifest is read again on a worker thread before launching to detect unreadable or changed cartridges.
 - The monitor offers a cartridge once per observed insertion. Two consecutive absent probes are required before rearming. A disk already present at startup counts as an insertion.
 - Physical readiness is currently polled every five seconds (one second in folder simulation). Some USB readers may produce mechanical activity, fail to report readiness reliably or miss quick swaps. Windows may report an unreadable or unformatted disk as not ready. On the maintainer's USB reader (Windows 11, A:), an audible click was observed about every five seconds with no disk inserted; it stopped when monitoring was paused. The front LED remained off with the drive empty. The mechanism behind the click, reader model, behavior with media inserted and support for media-change notifications are not yet verified.
@@ -244,7 +245,7 @@ The archive is created under `dist/`, which is ignored by Git. Remove the existi
 - [x] Steam manifest support and folder simulation.
 - [x] Monitor stability and testability (P0/P1, PR #1).
 - [x] Initial empty USB reader check: A: recognized, polling activity and pause observed.
-- [ ] Compatibility fixes (P2): UTF-8 BOM, safe title display and AppID before confirmation.
+- [ ] Compatibility fixes (P2): UTF-8 BOM, safe title display and AppID before confirmation implemented; pending CI and local WPF validation.
 - [ ] Release/CI improvements (P3): assembly version, packaging smoke test and CI hardening.
 - [ ] Maintainability (P4): localization, exporter edge cases, license decision and tooling.
 - [ ] Validate physical media insertion/reading/ejection, unformatted disks and media-change notifications; minimize mechanical polling.

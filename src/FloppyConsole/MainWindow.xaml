@@ -134,6 +134,9 @@
                         <TextBlock x:Name="StatusText" Text="PRONTO" Margin="0,6,0,0" FontSize="27" LineHeight="30"
                                    MaxHeight="90" FontWeight="Bold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Foreground="{StaticResource Amber}" />
+                        <TextBlock x:Name="LaunchTargetText" Visibility="Collapsed" Foreground="{StaticResource Muted}"
+                                   FontSize="13" Margin="0,4,0,0" FlowDirection="LeftToRight"
+                                   AutomationProperties.Name="Steam AppID" />
                         <TextBlock x:Name="BootProgress" Visibility="Collapsed" Foreground="{StaticResource Aqua}"
                                    Margin="0,6,0,0" FontSize="14" FontWeight="Bold" AutomationProperties.Name="Preparazione avvio" />
                     </StackPanel>
