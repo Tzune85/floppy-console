@@ -14,7 +14,7 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 - Explicit launch confirmation, animated progress blocks and a four-note 8-bit launch chime.
 - Red `DISK READ ERROR` and a descending two-note sound for missing, unreadable or invalid manifests, once per observed insertion.
 - Steam launch support, using a validated AppID.
-- Dry-run mode by default and a simulated drive for development without floppy hardware.
+- Live launching by default for physical drives, with an explicit dry-run option and a simulated drive for development without floppy hardware.
 - Physical drive status, including media format/capacity when reported by Windows.
 
 **Experimental:** real USB floppy detection and live Steam launches still need validation. The folder simulation has been exercised; the hardware behavior is not yet certified. The current UI is in Italian.
@@ -23,10 +23,10 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 
 When a release is published, download the Windows x64 ZIP from [GitHub Releases](https://github.com/Tzune85/floppy-console/releases), extract it to a writable folder and run `FloppyConsole.exe`. The package is self-contained; no .NET installation is needed for the published executable.
 
-Double-clicking the executable starts the physical A: monitor in dry-run mode. To enable actual Steam launches, open PowerShell in the extracted folder:
+Double-clicking the executable starts the physical A: monitor in live mode. Actual launching still requires confirmation. To test a physical drive without launching Steam, open PowerShell in the extracted folder:
 
 ```powershell
-.\FloppyConsole.exe --drive A: --live
+.\FloppyConsole.exe --drive A: --dry-run
 ```
 
 To test actual Steam launching without a reader, pass a generated cartridge folder instead:
@@ -107,7 +107,7 @@ The script uses Steam's installed-state flag and checks the installation directo
 In PowerShell, from the repository root, start the application (terminal 1):
 
 ```powershell
-dotnet run --project .\src\FloppyConsole -- --test-folder (Join-Path (Get-Location) "test-drive")
+dotnet run --project .\src\FloppyConsole -- --test-folder (Join-Path (Get-Location) "test-drive") --dry-run
 ```
 
 The application starts in the notification area. In terminal 2, from the same directory, simulate inserting a disk (use fresh folder names if these already exist):
@@ -141,7 +141,7 @@ Wait for `Rimozione rilevata.` before reinserting if the monitor has not yet obs
 3. Eject the disk, then run the application in dry-run mode:
 
 ```powershell
-dotnet run --project .\src\FloppyConsole -- --drive A:
+dotnet run --project .\src\FloppyConsole -- --drive A: --dry-run
 ```
 
 4. Insert the floppy and confirm the prompt. Inspect the event log and listen for motor activity during readiness polling.
@@ -159,12 +159,13 @@ Replace `A:` with the actual drive letter if needed. Only drives classified as r
 
 | Option | Behavior |
 | --- | --- |
-| No arguments | Monitor A: in dry-run mode |
-| `--drive A:` | Select a physical drive |
-| `--test-folder <path>` | Simulate media insertion/ejection using a folder |
-| `--live` | Enable actual Steam launch requests after confirmation |
+| No arguments | Monitor A: in live mode |
+| `--drive A:` | Select a physical drive (live by default) |
+| `--test-folder <path>` | Simulate media insertion/ejection using a folder (dry run by default) |
+| `--live` | Explicitly enable actual Steam launch requests after confirmation |
+| `--dry-run` | Log the request without actually launching Steam |
 
-Choose either a physical drive or a simulated folder, not both. The launch animation represents preparation of the request, not the game's actual loading progress. Steam handles game startup.
+Choose either a physical drive or a simulated folder, not both. `--live` and `--dry-run` are mutually exclusive. Automated tests explicitly use dry run. The release executable uses the same runtime options as development builds; no separate build mode is needed. The launch animation represents preparation of the request, not the game's actual loading progress. Steam handles game startup.
 
 ### Controls
 
