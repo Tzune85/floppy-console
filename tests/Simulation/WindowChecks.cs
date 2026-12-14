@@ -26,6 +26,14 @@ internal static class WindowChecks
         if (failure is not null) throw new InvalidOperationException("Window check failed.", failure);
     }
 
+    private sealed class FaultingProbe(IDriveProbe inner) : IDriveProbe
+    {
+        public volatile bool FailReadiness;
+        public bool IsReady() => FailReadiness ? throw new IOException("Simulated reader failure") : inner.IsReady();
+        public Cartridge ReadCartridge() => inner.ReadCartridge();
+        public string? ReadDescription() => inner.ReadDescription();
+    }
+
     private static void CheckWindow()
     {
         var temp = Directory.CreateTempSubdirectory("floppy-window-");
@@ -36,7 +44,9 @@ internal static class WindowChecks
         File.WriteAllText(Path.Combine(second, "cartridge.json"), """{"version":1,"title":"Portal","platform":"steam","appId":400}""");
         File.Copy(Path.Combine(AppContext.BaseDirectory, "sample.json"), Path.Combine(disk, "cartridge.json"));
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        var window = new MainWindow(MonitorOptions.Parse(["--test-folder", slot, "--dry-run"]))
+        var options = MonitorOptions.Parse(["--test-folder", slot, "--dry-run"]);
+        var probe = new FaultingProbe(new DriveProbe(options));
+        var window = new MainWindow(options, new DriveAccess(probe))
         {
             WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000,
             ShowInTaskbar = false, ShowActivated = false
@@ -65,6 +75,13 @@ internal static class WindowChecks
             Directory.Move(disk, slot);
             await WaitFor(() => launch.IsEnabled && window.IsVisible, "cartridge prompt");
             if (status.Text != "Cyberpunk 2077" || Requests() != 0) throw new Exception("Unexpected initial prompt.");
+            probe.FailReadiness = true;
+            int ReaderErrors() => log.Items.Cast<MainWindow.LogEntry>().Count(item => item.Message == "Simulated reader failure");
+            await WaitFor(() => ReaderErrors() == 1, "reader failure with pending offer");
+            await Task.Delay(2200);
+            if (!launch.IsEnabled || status.Text != "Cyberpunk 2077" || ReaderErrors() != 1)
+                throw new Exception("Reader error destroyed the pending offer or repeated.");
+            probe.FailReadiness = false;
             Click();
             Click();
             if (launch.IsEnabled || !progress.IsVisible) throw new Exception("Expected loading animation.");

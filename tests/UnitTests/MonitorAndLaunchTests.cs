@@ -122,9 +122,9 @@ public class MonitorAndLaunchTests
     public async Task CanceledReadCannotDispatchAfterItEventuallyReturns()
     {
         using var stop = new CancellationTokenSource();
-        using var release = new ManualResetEventSlim();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var probe = new Probe { Read = () => { started.TrySetResult(); release.Wait(); return Portal; } };
+        var probe = new Probe { Read = () => { started.TrySetResult(); release.Task.GetAwaiter().GetResult(); return Portal; } };
         var access = new DriveAccess(probe);
         var launcher = new Launcher();
         var service = new LaunchService(access, launcher, MonitorOptions.Parse([]));
@@ -137,24 +137,51 @@ public class MonitorAndLaunchTests
             catch (OperationCanceledException) { }
             Assert.AreEqual(0, launcher.Requests);
         }
-        finally { release.Set(); }
+        finally { release.TrySetResult(); }
         // The next probe waits for the abandoned worker to return, never overlaps it.
         Assert.IsTrue(await access.IsReadyAsync(default));
         Assert.AreEqual(0, launcher.Requests);
     }
 
     [TestMethod]
+    public async Task PausingDuringFirstReadCancelsOfferWithoutConsumingInsertion()
+    {
+        using var stop = new CancellationTokenSource();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var probe = new Probe { Read = () => { started.TrySetResult(); release.Task.GetAwaiter().GetResult(); return Portal; } };
+        var reports = new List<DriveUpdate>();
+        var monitor = new CartridgeMonitor(Simulation, reports.Add, new DriveAccess(probe));
+        try
+        {
+            var poll = monitor.PollAsync(stop.Token);
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            stop.Cancel();
+            try { await poll; Assert.Fail("Expected cancellation."); }
+            catch (OperationCanceledException) { }
+            Assert.IsFalse(monitor.Handled);
+            Assert.AreEqual(0, reports.Count(r => r.State == DriveState.Ready));
+        }
+        finally { release.TrySetResult(); }
+
+        await monitor.PollAsync(default);
+        await monitor.PollAsync(default);
+        Assert.IsTrue(monitor.Handled);
+        Assert.AreEqual(1, reports.Count(r => r.State == DriveState.Ready));
+    }
+
+    [TestMethod]
     public async Task TimeoutDoesNotStartConcurrentDeviceOperations()
     {
-        using var release = new ManualResetEventSlim();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         int readyCalls = 0;
         var probe = new Probe
         {
-            Read = () => { started.TrySetResult(); release.Wait(); return Portal; },
+            Read = () => { started.TrySetResult(); release.Task.GetAwaiter().GetResult(); return Portal; },
             Ready = () => { Interlocked.Increment(ref readyCalls); return true; }
         };
-        var access = new DriveAccess(probe, TimeSpan.FromMilliseconds(250));
+        var access = new DriveAccess(probe, TimeSpan.FromSeconds(1));
         try
         {
             var read = access.ReadCartridgeAsync(default);
@@ -163,6 +190,6 @@ public class MonitorAndLaunchTests
             await Assert.ThrowsExceptionAsync<TimeoutException>(() => access.IsReadyAsync(default));
             Assert.AreEqual(0, readyCalls);
         }
-        finally { release.Set(); }
+        finally { release.TrySetResult(); }
     }
 }

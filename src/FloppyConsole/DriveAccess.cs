@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -39,6 +40,7 @@ internal sealed class DriveAccess(IDriveProbe probe, TimeSpan? timeout = null)
 
     private async Task<T> RunAsync<T>(Func<T> operation, CancellationToken token)
     {
+        long started = Stopwatch.GetTimestamp();
         if (!await _gate.WaitAsync(_timeout, token).ConfigureAwait(false))
             throw new TimeoutException("Il lettore è ancora occupato da una precedente operazione.");
 
@@ -48,6 +50,8 @@ internal sealed class DriveAccess(IDriveProbe probe, TimeSpan? timeout = null)
             try
             {
                 token.ThrowIfCancellationRequested();
+                if (Stopwatch.GetElapsedTime(started) >= _timeout)
+                    throw new TimeoutException("Tempo massimo di attesa del lettore superato.");
                 return operation();
             }
             finally { _gate.Release(); }
@@ -57,6 +61,14 @@ internal sealed class DriveAccess(IDriveProbe probe, TimeSpan? timeout = null)
         _ = worker.ContinueWith(task => { _ = task.Exception; }, CancellationToken.None,
             TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
-        return await worker.WaitAsync(_timeout, token).ConfigureAwait(false);
+        TimeSpan remaining = _timeout - Stopwatch.GetElapsedTime(started);
+        try
+        {
+            return await worker.WaitAsync(remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero, token).ConfigureAwait(false);
+        }
+        catch (TimeoutException ex)
+        {
+            throw new TimeoutException("Tempo massimo di attesa del lettore superato.", ex);
+        }
     }
 }
