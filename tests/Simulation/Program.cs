@@ -25,7 +25,7 @@ var first = Prepare("first", File.ReadAllText(sample));
 var second = Prepare("second", """{"version":1,"title":"Portal","platform":"steam","appId":400}""");
 var invalid = Prepare("invalid", """{"version":1,"title":"Invalid","platform":"steam","appId":0}""");
 var reports = new ConcurrentQueue<DriveUpdate>();
-var options = MonitorOptions.Parse(["--test-folder", slot]);
+var options = MonitorOptions.Parse(["--test-folder", slot, "--dry-run"]);
 if (!options.IsSimulation || options.Live) throw new InvalidOperationException("Expected a dry-run simulation.");
 using var stop = new CancellationTokenSource();
 var monitor = new CartridgeMonitor(options, reports.Enqueue);
