@@ -14,5 +14,6 @@
     <EmbeddedResource Include="Audio/Launch.wav" LogicalName="FloppyConsole.Launch.wav" />
     <EmbeddedResource Include="Audio/DiskError.wav" LogicalName="FloppyConsole.DiskError.wav" />
     <InternalsVisibleTo Include="Simulation" />
+    <InternalsVisibleTo Include="UnitTests" />
   </ItemGroup>
 </Project>
