@@ -9,3 +9,8 @@
 # Local generated game cartridges and simulation staging
 /cartridges/
 /test-drive-staged/
+
+# Build packages and test reports
+/dist/
+**/TestResults/
+/node_modules/
