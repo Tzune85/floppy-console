@@ -11,6 +11,8 @@ Floppy Console turns physical 3.5-inch floppy disks into game cartridges for mod
 - Use C#, .NET 10, WPF and minimal dependencies. Obtain maintainer approval before changing the stack or adding external packages.
 - Keep the existing separation between cartridge validation (`Cartridge.cs`), media monitoring (`CartridgeMonitor.cs`), media descriptions (`DriveMedia`), command-line options (`MonitorOptions.cs`) and desktop UI (`MainWindow.xaml` and code-behind).
 - Keep disk access and potentially blocking work off the UI thread; marshal UI updates through the dispatcher. Respect cancellation and dispose resources.
+- Preserve the single-instance mutex per Windows session (including live and dry-run modes). Route monitoring and launch revalidation through the shared `DriveAccess` gate with `IDriveProbe`; bound each device wait to ten seconds without assuming that native I/O has been canceled. Do not start overlapping device operations while an abandoned read is still running.
+- Keep Steam dispatch in `LaunchService` through `ILauncher`. Honor cancellation before dispatch; do not erase a successful request because cancellation arrives afterward. Deduplicate reader errors, preserve valid pending offers on transient errors, and ignore reports from stopped monitor generations. Geometry is optional and best-effort.
 - Preserve the folder simulation and dry-run mode so development does not require a physical reader or actual game launches.
 - Keep changes focused. Do not rewrite working components unnecessarily or commit unrelated changes, build output or personal configuration.
 
@@ -50,7 +52,7 @@ dotnet run --project .\tests\Simulation
 dotnet run --project .\tests\Simulation -- --window
 ```
 
-- Run the build and simulation checks before and after relevant changes. The window check requires a Windows desktop.
+- Run the build and simulation checks before and after relevant changes. The window check requires a Windows desktop; do not interact with the window while the automated check runs. Use its failure diagnostics to distinguish visibility problems from launch-count failures.
 - Cover valid and invalid manifests, duplicate suppression, ejection/reinsertion, quick swaps, cancellation and dry-run behavior when modifying monitoring or launch logic. Automated integration and desktop tests must explicitly pass `--dry-run`; unit tests must verify the live physical default and dry-run override without launching Steam.
 - Test visual changes at different window sizes and DPI scales when possible.
 - Report exactly what was run and what passed or failed. Do not claim physical compatibility, real launch success or audible playback from simulation alone.
@@ -73,8 +75,16 @@ Use this backlog to retain the product discussions across coding sessions. The e
 
 ### Phase 1 — Hardware validation and first live release
 
+- [x] P0/P1 stability and testability review fixes merged in PR #1: single instance, bounded/serialized I/O, cancellation and reader-error handling, injectable probe/launcher and regression tests.
+- [x] Validation of P0/P1: PR CI passed; maintainer passed the Windows desktop simulation before the diagnostic-only follow-up, built a local standalone EXE, verified folder dry-run with a single logged request and duplicate-instance rejection.
+- [x] Initial empty-reader check: Windows 11 recognized A:; live physical monitoring was responsive, an audible click occurred roughly every five seconds, and F2 pause stopped it. The front LED was off with no disk inserted. No physical media or real game launch was tested.
+- [ ] Investigate whether the reader/driver reports actual insertion and ejection via `WM_DEVICECHANGE` or another media-change notification before replacing polling. Test with physical media, measure click/LED behavior and record the exact reader model; retain a conservative fallback. Consider a configurable poll interval in settings if notifications are unreliable.
+- [ ] P2 compatibility: accept UTF-8 BOM with size limit preserved, sanitize untrusted display titles and show AppID before confirmation. Optional media description failure handling was already implemented in P0/P1.
+- [ ] P3 release/CI: assembly-derived displayed version, packaging smoke check, dependency/action pinning and CI concurrency.
+- [ ] P4 maintainability: English/Italian resources, exporter edge cases, license decision, Windows session-ending behavior and tooling as appropriate.
+
 - [ ] Test insertion, ejection, reinsertion and swaps using the actual USB floppy reader. Test valid cartridges, blank disks, unreadable disks and malformed manifests.
-- [ ] Check motor and LED activity during readiness polling. Investigate driver-supported media-change notifications; keep a conservative polling fallback if needed. Record the reader model, observed behavior and limitations.
+- [ ] Complete motor/LED and readiness checks with real media, including blank/unformatted disks. Do not assume the empty-reader click identifies a specific mechanical part or proves media compatibility.
 - [ ] Validate an actual Steam launch on Windows 11 with explicit confirmation; verify that the window returns to the tray and that the running game is unaffected by ejection.
 - [ ] Verify keyboard shortcuts, focus behavior, tray lifecycle and custom window chrome at different DPI scales and window sizes.
 - [ ] Validate the Windows single-file release package and manual semantic-release workflow end to end. Unit test/CI/release configuration exists; verify the workflow results before marking it complete.
