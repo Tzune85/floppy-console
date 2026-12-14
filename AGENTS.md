@@ -70,6 +70,14 @@ Use this backlog to retain the product discussions across coding sessions. The e
 
 Physical tests require the maintainer's hardware. Do not block hardware-independent development on these tests, and do not claim they passed based on folder simulation.
 
+### Standalone cartridge generator — bridge to Cartridge Manager
+
+- The interactive PowerShell helper `scripts/Export-SteamCartridges.ps1` exports version 1 manifests from local Steam libraries. It detects Steam's registered libraries and allows manual paths and library selection, including across multiple fixed drives.
+- [ ] Validate the helper on Windows PowerShell with Steam installed on multiple drives, duplicate AppIDs, Unicode titles, invalid manifests, existing exports and no installed games. Verify output is UTF-8 without BOM and readable by the launcher.
+- Keep generated personal game manifests under the root `cartridges/` directory, excluded by `.gitignore`. Never commit personal library inventories or generated files; do not overwrite existing output silently.
+- Do not scan entire disks recursively, download game data or write floppies from this helper. The current manifest-based export can include non-game Steam apps; document this limitation.
+- The public `samples/` directory is intended for removal by the maintainer. Automated simulation uses its own fixture in `tests/Simulation/Fixtures/`; keep tests and instructions independent of the public samples and personal exports.
+
 ### Phase 2 — Cartridge Manager
 
 Build a separate management view/window using the same DOS-inspired visual language. Keep the insertion/launch prompt small and focused.
