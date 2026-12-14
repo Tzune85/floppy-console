@@ -55,12 +55,62 @@ dotnet run --project .\tests\Simulation -- --window
 - Report exactly what was run and what passed or failed. Do not claim physical compatibility, real launch success or audible playback from simulation alone.
 - Keep README.md synchronized with actual behavior, commands, limitations and roadmap.
 
-## Priorities
+## Development roadmap and pending backlog
 
-1. Validate real USB floppy insertion/ejection, motor activity and live Steam launching.
-2. Build Cartridge Manager: Steam library discovery, safe manifest writing and read-back verification.
-3. Add persistent settings, startup opt-in and English/Italian localization.
-4. Add per-cartridge artwork and printable labels.
-5. Consider other launchers through local allowlisted targets and an optional 3D-printable reader enclosure once hardware dimensions are available.
+Use this backlog to retain the product discussions across coding sessions. The existing v0.1 launcher, custom chrome, icon, tagline, launch animation, chiptune, error feedback and folder simulation are the baseline, not tasks to recreate. All unchecked items below are pending work or proposals; inspect the current code and tests before starting a task. Do not mark an item complete until its acceptance criteria are met.
 
-These are proposed priorities, not authorization to implement unrelated features in the current task. Preserve the small, reliable MVP and follow the maintainer's explicit requests first.
+### Phase 1 — Hardware validation and first live release
+
+- [ ] Test insertion, ejection, reinsertion and swaps using the actual USB floppy reader. Test valid cartridges, blank disks, unreadable disks and malformed manifests.
+- [ ] Check motor and LED activity during readiness polling. Investigate driver-supported media-change notifications; keep a conservative polling fallback if needed. Record the reader model, observed behavior and limitations.
+- [ ] Validate an actual Steam launch on Windows 11 with explicit confirmation; verify that the window returns to the tray and that the running game is unaffected by ejection.
+- [ ] Verify keyboard shortcuts, focus behavior, tray lifecycle and custom window chrome at different DPI scales and window sizes.
+- [ ] Prepare a distributable Windows executable/package and document installation and launch instructions. Evaluate single-file publishing without changing the technology stack.
+- [ ] Update README with verified hardware/live behavior and a screenshot of the live version. The maintainer explicitly wants to add the public screenshot only once the live version is ready.
+
+Physical tests require the maintainer's hardware. Do not block hardware-independent development on these tests, and do not claim they passed based on folder simulation.
+
+### Phase 2 — Cartridge Manager
+
+Build a separate management view/window using the same DOS-inspired visual language. Keep the insertion/launch prompt small and focused.
+
+- [ ] Discover locally installed Steam games by reading Steam library and app manifests, including additional library folders; provide a manual title/AppID fallback.
+- [ ] Provide a searchable game selection and cartridge preview.
+- [ ] Read Cartridge: inspect the inserted disk and display its manifest, game title, platform, AppID and validation status.
+- [ ] Write Cartridge: create or update a version 1 manifest on a user-selected removable drive; confirm the destination and any overwrite, then read the written manifest back to verify it. Never silently format a disk.
+- [ ] Test Cartridge: verify manifest readability and validity, with an explicit dry-run launch check. Distinguish a valid manifest from a comprehensive physical-media health test.
+- [ ] Coordinate the manager with the background monitor so writing or testing a disk does not unexpectedly trigger a game or competing mechanical reads.
+
+Acceptance: a user can select an installed Steam game, create its cartridge, verify it, eject it and insert it again to obtain the correct launch prompt without manually editing JSON. Support folder simulation for the same workflow where practical.
+
+### Phase 3 — Settings, localization and interaction polish
+
+- [ ] Add persistent local settings and a retro settings view, accessible via F1 (proposed shortcut) and the tray menu.
+- [ ] Allow users to select the reader/drive letter and retain their choice. Preserve command-line options and dry-run testing.
+- [ ] Add opt-in startup with Windows and background/tray behavior settings; no unsolicited startup registration.
+- [ ] Provide sound and animation settings (enable/disable), retaining the existing 8-bit feedback by default.
+- [ ] Add English and Italian localization, including settings, prompts, errors, tray menus and keyboard shortcut labels.
+- [ ] Add a visual drive-status LED reflecting real reading activity and a subtle blinking cursor after the latest event. Avoid misleading activity indicators.
+- [ ] Consider optional fullscreen mode (F11), gamepad-friendly navigation and Steam Big Picture integration. Preserve normal window and keyboard behavior.
+
+### Phase 4 — Physical collection and presentation
+
+- [ ] Allow optional per-game pixel artwork to replace the generic diskette in the launch prompt; preserve the generic image as a fallback.
+- [ ] Evaluate storing small artwork on the floppy versus caching it locally. Keep the manifest backward compatible, disk reads limited and the 1.44 MB capacity in mind. Validate image size and format before decoding.
+- [ ] Add a Label Maker to the Cartridge Manager: preview and export printable 3.5-inch floppy labels with game title and artwork. Exact label dimensions and print layout should be confirmed before finalizing. Use user-provided or appropriately licensed artwork for distribution.
+- [ ] Design an optional 3D-printable removable reader support/enclosure once the actual reader dimensions, cable exit, eject button, LED position and mounting location are supplied. Keep the reader accessible and avoid permanent case modifications. This is a separate hardware deliverable, not a software dependency.
+
+### Phase 5 — Additional platforms and optional features
+
+- [ ] Evaluate locally configured launch targets for GOG, Epic, standalone games (including Star Citizen) and emulators/ROMs. Do not accept arbitrary executable paths, commands or URLs from a floppy; resolve declarative identifiers through a local allowlist.
+- [ ] Consider local launch history and support for multiple readers, with independent insertion state and no duplicate launches.
+- [ ] Consider an optional Instant Play mode alongside the existing Retro Mode (confirmation + animation). This is a deferred proposal, not current behavior. It would change the existing confirmation safety rule and requires explicit maintainer approval and a documented opt-in design before implementation.
+- [ ] Consider optional CRT/scanline styling only if explicitly requested; keep the clean current design as default.
+- [ ] The previously discussed exit-on-ejection idea is deferred and not approved. The current policy remains: never automatically terminate a running game on disk removal.
+
+## Working through the backlog
+
+- Prefer small, independently testable changes. Hardware-independent features may be developed while awaiting the reader.
+- Start with the requested task; do not implement the whole roadmap automatically. Proposed features and phase ordering are not authorization to change scope, safety defaults or architecture.
+- Update the relevant checklist and README when a feature is actually implemented and verified; leave uncertain items unchecked and record blockers in the handoff.
+- Keep the first live release focused on reliable cartridge identification and launching; management, labels and broader integrations can follow incrementally.
