@@ -5,3 +5,7 @@
 *.suo
 /test-drive/
 /test-drive-off/
+
+# Local generated game cartridges and simulation staging
+/cartridges/
+/test-drive-staged/
