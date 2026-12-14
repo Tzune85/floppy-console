@@ -9,12 +9,12 @@ namespace UnitTests;
 public class MonitorOptionsTests
 {
     [TestMethod]
-    public void DefaultIsPhysicalDryRun()
+    public void DefaultIsPhysicalLive()
     {
         var options = MonitorOptions.Parse([]);
         Assert.AreEqual(@"A:\", options.Root);
         Assert.IsFalse(options.IsSimulation);
-        Assert.IsFalse(options.Live);
+        Assert.IsTrue(options.Live);
     }
 
     [TestMethod]
@@ -41,6 +41,37 @@ public class MonitorOptionsTests
         var options = MonitorOptions.Parse(["--test-folder", "test-drive", "--live"]);
         Assert.IsTrue(options.IsSimulation);
         Assert.IsTrue(options.Live);
+    }
+
+    [TestMethod]
+    public void ExplicitDriveDefaultsToLive()
+    {
+        var options = MonitorOptions.Parse(["--drive", "B:"]);
+        Assert.IsFalse(options.IsSimulation);
+        Assert.IsTrue(options.Live);
+    }
+
+    [TestMethod]
+    public void PhysicalDryRunCanBeRequested()
+    {
+        var options = MonitorOptions.Parse(["--dry-run", "--drive", "B:"]);
+        Assert.IsFalse(options.IsSimulation);
+        Assert.IsFalse(options.Live);
+    }
+
+    [TestMethod]
+    public void FolderDryRunCanBeRequested()
+    {
+        var options = MonitorOptions.Parse(["--test-folder", "test-drive", "--dry-run"]);
+        Assert.IsTrue(options.IsSimulation);
+        Assert.IsFalse(options.Live);
+    }
+
+    [TestMethod]
+    public void ConflictingLaunchModesAreRejected()
+    {
+        Assert.ThrowsException<ArgumentException>(() => MonitorOptions.Parse(["--live", "--dry-run"]));
+        Assert.ThrowsException<ArgumentException>(() => MonitorOptions.Parse(["--dry-run", "--live"]));
     }
 
     [TestMethod]
