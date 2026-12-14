@@ -27,7 +27,7 @@ Floppy Console turns physical 3.5-inch floppy disks into game cartridges for mod
 
 - Read only the root `cartridge.json` manifest for launch identification. Version 1 accepts a non-blank title of at most 100 characters, platform steam (case-insensitive), a positive unsigned 32-bit AppID and a maximum manifest size of 4 KiB.
 - Never execute arbitrary commands, scripts, executables or URLs provided by removable media. Construct the fixed Steam URI from the validated AppID. Future platforms must resolve through locally configured, validated launch targets.
-- Keep dry run as the default. Actual launch requires explicit `--live` and user confirmation. Re-read and validate the cartridge immediately before requesting launch; do not launch from a stale prompt.
+- Physical drive mode is live by default (including double-clicking the published EXE). `--dry-run` disables actual launches. `--test-folder` defaults to dry run unless explicitly overridden by `--live`. Reject conflicting launch flags. Actual launch always requires user confirmation; re-read and validate the cartridge immediately before requesting launch and never launch from a stale prompt.
 - Offer at most one launch attempt per observed insertion. Do not rearm on pause/resume alone. Never terminate a running game automatically when its disk is removed.
 - Do not format, overwrite or write to a physical disk without explicit user action. A future writer must show the destination, confirm destructive changes and verify the resulting manifest by reading it back.
 
@@ -51,7 +51,7 @@ dotnet run --project .\tests\Simulation -- --window
 ```
 
 - Run the build and simulation checks before and after relevant changes. The window check requires a Windows desktop.
-- Cover valid and invalid manifests, duplicate suppression, ejection/reinsertion, quick swaps, cancellation and dry-run behavior when modifying monitoring or launch logic.
+- Cover valid and invalid manifests, duplicate suppression, ejection/reinsertion, quick swaps, cancellation and dry-run behavior when modifying monitoring or launch logic. Automated integration and desktop tests must explicitly pass `--dry-run`; unit tests must verify the live physical default and dry-run override without launching Steam.
 - Test visual changes at different window sizes and DPI scales when possible.
 - Report exactly what was run and what passed or failed. Do not claim physical compatibility, real launch success or audible playback from simulation alone.
 - Keep README.md synchronized with actual behavior, commands, limitations and roadmap.
@@ -62,6 +62,7 @@ dotnet run --project .\tests\Simulation -- --window
 - **Never publish releases automatically on push, pull request or tag.** Only the maintainer may initiate the Release workflow manually on main using workflow_dispatch. The workflow defaults to a semantic-release dry run; disable dry_run deliberately to publish.
 - Re-run CI before releasing. A failed test or packaging failure must block publication. Use full Git history and tags to calculate the next version.
 - Follow Conventional Commits: feat for functionality, fix for bug fixes, BREAKING CHANGE for breaking changes, docs/test/ci/chore for non-release changes.
+- The published EXE must start in live physical-drive mode without command-line arguments. Dry-run application tests and the semantic-release dry_run input are separate concepts. Do not change runtime defaults based on build configuration.
 - semantic-release handles version selection, tags and GitHub release notes; no npm package is published. The prepare hook builds a self-contained win-x64 package with the calculated version and the exporter script.
 - Do not create a release or version tag on the maintainer's behalf without an explicit request. Without an existing release tag, semantic-release normally starts at 1.0.0; discuss any desired 0.x baseline with the maintainer.
 - Keep generated packages and test results out of Git. Do not claim CI or publication has passed until the corresponding workflow result has been checked.
