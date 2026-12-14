@@ -8,7 +8,8 @@ internal sealed record MonitorOptions(string Root, bool IsSimulation, bool Live)
     public static MonitorOptions Parse(string[] args)
     {
         string root = @"A:\";
-        bool simulation = false, live = false, sourceSpecified = false;
+        bool simulation = false, sourceSpecified = false;
+        bool? live = null;
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -25,13 +26,17 @@ internal sealed record MonitorOptions(string Root, bool IsSimulation, bool Live)
                     root = char.ToUpperInvariant(value[0]) + @":\";
                     sourceSpecified = true;
                     break;
-                case "--live":
+                case "--live" when live != false:
                     live = true;
                     break;
+                case "--dry-run" when live != true:
+                    live = false;
+                    break;
                 default:
-                    throw new ArgumentException("Argomenti: [--drive A: | --test-folder percorso] [--live]");
+                    throw new ArgumentException("Argomenti: [--drive A: | --test-folder percorso] [--live | --dry-run]");
             }
         }
-        return new(root, simulation, live);
+        // Physical use is live by default; a test folder stays dry unless explicitly enabled.
+        return new(root, simulation, live ?? !simulation);
     }
 }
