@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -31,6 +30,4 @@ internal sealed record Cartridge(
     }
 
     public string LaunchUri => "steam://rungameid/" + AppId.ToString(CultureInfo.InvariantCulture);
-
-    public void Launch() => Process.Start(new ProcessStartInfo(LaunchUri) { UseShellExecute = true });
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -26,6 +27,14 @@ internal static class WindowChecks
         if (failure is not null) throw new InvalidOperationException("Window check failed.", failure);
     }
 
+    private sealed class FaultingProbe(IDriveProbe inner) : IDriveProbe
+    {
+        public volatile bool FailReadiness;
+        public bool IsReady() => FailReadiness ? throw new IOException("Simulated reader failure") : inner.IsReady();
+        public Cartridge ReadCartridge() => inner.ReadCartridge();
+        public string? ReadDescription() => inner.ReadDescription();
+    }
+
     private static void CheckWindow()
     {
         var temp = Directory.CreateTempSubdirectory("floppy-window-");
@@ -36,7 +45,9 @@ internal static class WindowChecks
         File.WriteAllText(Path.Combine(second, "cartridge.json"), """{"version":1,"title":"Portal","platform":"steam","appId":400}""");
         File.Copy(Path.Combine(AppContext.BaseDirectory, "sample.json"), Path.Combine(disk, "cartridge.json"));
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        var window = new MainWindow(MonitorOptions.Parse(["--test-folder", slot, "--dry-run"]))
+        var options = MonitorOptions.Parse(["--test-folder", slot, "--dry-run"]);
+        var probe = new FaultingProbe(new DriveProbe(options));
+        var window = new MainWindow(options, new DriveAccess(probe))
         {
             WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000,
             ShowInTaskbar = false, ShowActivated = false
@@ -45,7 +56,13 @@ internal static class WindowChecks
         var status = (TextBlock)window.FindName("StatusText");
         var progress = (TextBlock)window.FindName("BootProgress");
         var log = (ListBox)window.FindName("LogList");
-        int Requests() => log.Items.Cast<object>().Count(item => item.ToString()!.Contains("SIMULAZIONE: steam://rungameid/"));
+        int Requests() => log.Items.Cast<MainWindow.LogEntry>().Count(item => item.Message.Contains("SIMULAZIONE: steam://rungameid/"));
+        var visibilityTrace = new List<string>();
+        var clock = Stopwatch.StartNew();
+        window.IsVisibleChanged += (_, _) => visibilityTrace.Add(
+            $"{clock.ElapsedMilliseconds} ms: IsVisible={window.IsVisible}, State={window.WindowState}, Status={status.Text}, Requests={Requests()}");
+        string Snapshot() => $"Visible={window.IsVisible}, WindowState={window.WindowState}, " +
+            $"Requests={Requests()}, Status={status.Text}, LaunchEnabled={launch.IsEnabled}, Progress={progress.Visibility}";
         void Click() => launch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         async Task Exercise()
         {
@@ -65,6 +82,13 @@ internal static class WindowChecks
             Directory.Move(disk, slot);
             await WaitFor(() => launch.IsEnabled && window.IsVisible, "cartridge prompt");
             if (status.Text != "Cyberpunk 2077" || Requests() != 0) throw new Exception("Unexpected initial prompt.");
+            probe.FailReadiness = true;
+            int ReaderErrors() => log.Items.Cast<MainWindow.LogEntry>().Count(item => item.Message == "Simulated reader failure");
+            await WaitFor(() => ReaderErrors() == 1, "reader failure with pending offer");
+            await Task.Delay(2200);
+            if (!launch.IsEnabled || status.Text != "Cyberpunk 2077" || ReaderErrors() != 1)
+                throw new Exception("Reader error destroyed the pending offer or repeated.");
+            probe.FailReadiness = false;
             Click();
             Click();
             if (launch.IsEnabled || !progress.IsVisible) throw new Exception("Expected loading animation.");
@@ -72,8 +96,11 @@ internal static class WindowChecks
             await WaitFor(() => progress.IsVisible && progress.Text != firstFrame, "animated blocks");
             await WaitFor(() => !window.IsVisible, "return to tray");
             await Task.Delay(1500);
-            if (window.IsVisible || Requests() != 1) throw new Exception("Expected a single confirmed request.");
-            if (log.Items.Cast<object>().Any(item => item.ToString()!.Contains("Audio non disponibile")))
+            if (Requests() != 1)
+                throw new Exception($"Expected exactly one confirmed request. {Snapshot()}");
+            if (window.IsVisible)
+                throw new Exception($"Window became visible again after the confirmed request. {Snapshot()}");
+            if (log.Items.Cast<MainWindow.LogEntry>().Any(item => item.Message.Contains("Audio non disponibile")))
                 throw new Exception("Chime playback failed.");
             Directory.Move(slot, disk);
             await WaitFor(() => status.Text == "Inserisci un floppy", "ejection");
@@ -96,7 +123,16 @@ internal static class WindowChecks
         app.Startup += async (_, _) =>
         {
             try { await Exercise(); }
-            catch (Exception ex) { failure = ex; }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("Window check diagnostics: " + Snapshot());
+                Console.Error.WriteLine("Visibility changes:");
+                foreach (var entry in visibilityTrace) Console.Error.WriteLine(entry);
+                Console.Error.WriteLine("Event log:");
+                foreach (var entry in log.Items.Cast<MainWindow.LogEntry>())
+                    Console.Error.WriteLine($"{entry.Time} {entry.Message}");
+                failure = ex;
+            }
             finally { ((Button)window.FindName("ExitButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
         };
         try { app.Run(); }

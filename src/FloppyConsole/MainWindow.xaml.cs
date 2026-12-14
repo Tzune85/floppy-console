@@ -1,6 +1,5 @@
 using System;
 using System.ComponentModel;
-using System.IO;
 using System.Media;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,6 +17,7 @@ public partial class MainWindow : Window
     private readonly Forms.NotifyIcon _tray;
     private readonly System.Drawing.Icon _trayIcon;
     private readonly CartridgeMonitor _monitor;
+    private readonly LaunchService _launchService;
     private readonly SoundPlayer _chime;
     private readonly SoundPlayer _diskErrorSound;
     private Cartridge? _pending;
@@ -26,11 +26,13 @@ public partial class MainWindow : Window
     private Task? _worker;
     private bool _exiting;
 
-    internal MainWindow(MonitorOptions options)
+    internal MainWindow(MonitorOptions options, DriveAccess? access = null, ILauncher? launcher = null)
     {
         InitializeComponent();
         _options = options;
-        _monitor = new CartridgeMonitor(options, Receive);
+        access ??= new DriveAccess(new DriveProbe(options));
+        _monitor = new CartridgeMonitor(options, _ => { }, access);
+        _launchService = new LaunchService(access, launcher ?? new SteamLauncher(), options);
         _chime = new SoundPlayer(typeof(MainWindow).Assembly.GetManifestResourceStream("FloppyConsole.Launch.wav")!);
         _diskErrorSound = new SoundPlayer(typeof(MainWindow).Assembly.GetManifestResourceStream("FloppyConsole.DiskError.wav")!);
         SourceLabel.Text = options.IsSimulation ? "CARTELLA" : "DRIVE " + options.Root.TrimEnd('\\');
@@ -66,22 +68,34 @@ public partial class MainWindow : Window
         ToggleButton.Content = "Pausa";
         SetDriveStatus(_monitor.Handled ? "REINSERT" : "WAITING");
         Report(_monitor.Handled ? "Espelli e reinserisci il floppy" : "MONITOR ATTIVO", "Monitoraggio avviato.");
-        _worker = Task.Run(() => _monitor.RunAsync(token), token);
+        _worker = Task.Run(() => _monitor.RunAsync(token, update => Receive(update, token)), token);
     }
 
-    private void Receive(DriveUpdate update)
+    private void Receive(DriveUpdate update, CancellationToken sourceToken)
     {
         if (Dispatcher.HasShutdownStarted) return;
         Dispatcher.InvokeAsync(() =>
         {
-            if (_exiting || _cts is not { IsCancellationRequested: false }) return;
+            if (_exiting || sourceToken.IsCancellationRequested || _cts is not { IsCancellationRequested: false } || _cts.Token != sourceToken) return;
+            if (update.State == DriveState.ReaderError)
+            {
+                // A failed probe is not an ejection and must not consume a valid offer.
+                if (_pending is not null || _launch is not null)
+                    Log(update.Message ?? update.Status);
+                else
+                {
+                    SetDriveStatus("DRIVE ERROR");
+                    Report(update.Status, update.Message);
+                }
+                return;
+            }
             _launch?.Cancel();
             _pending = update.Ready;
             LaunchButton.IsEnabled = _pending is not null && _launch is null;
             SetDriveStatus(update.State switch
             {
                 DriveState.DiskError => "DISK ERROR",
-                DriveState.ReaderError => "DRIVE ERROR",
+                DriveState.Ejected => "WAITING",
                 _ => update.State.ToString().ToUpperInvariant()
             }, update.MediaDescription);
             Report(update.Status, update.Message, update.IsDiskReadError);
@@ -109,9 +123,11 @@ public partial class MainWindow : Window
         if (message is not null) Log(message);
     }
 
+    internal sealed record LogEntry(string Time, string Message);
+
     private void Log(string message)
     {
-        LogList.Items.Add(new { Time = DateTime.Now.ToString("HH:mm:ss"), Message = message });
+        LogList.Items.Add(new LogEntry(DateTime.Now.ToString("HH:mm:ss"), message));
         if (LogList.Items.Count > 200) LogList.Items.RemoveAt(0);
         LogList.ScrollIntoView(LogList.Items[LogList.Items.Count - 1]);
     }
@@ -139,31 +155,36 @@ public partial class MainWindow : Window
                 BootProgress.Text = "AVVIO  " + new string('█', step + 1) + new string('░', blocks - step - 1);
                 await Task.Delay(90, token);
             }
-            // A swap between polls must not launch the game from a stale prompt.
-            await Task.Run(() =>
-            {
-                token.ThrowIfCancellationRequested();
-                if (Cartridge.Read(_options.Root) != cartridge)
-                    throw new InvalidDataException("La cartuccia è cambiata.");
-                token.ThrowIfCancellationRequested();
-                if (_options.Live) cartridge.Launch();
-            }, token);
-            token.ThrowIfCancellationRequested();
-            Report(cartridge.Title!, (_options.Live ? "Richiesta di avvio: " : "SIMULAZIONE: ") + cartridge.LaunchUri);
+            // A swap between polls must not launch from a stale prompt.
+            await _launchService.RequestAsync(cartridge, token);
+            // Dispatch succeeded, even if an ejection or pause canceled the token afterward.
+            if (_exiting) return;
+            var message = (_options.Live ? "Richiesta di avvio: " : "SIMULAZIONE: ") + cartridge.LaunchUri;
+            if (!token.IsCancellationRequested && _pending is null)
+                Report(cartridge.Title!, message);
+            else
+                Log(message);
             PlaySound(_chime);
-            Hide();
+            if (_pending is null && _cts is { IsCancellationRequested: false }) Hide();
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex)
         {
-            if (!token.IsCancellationRequested)
-                Report("AVVIO NON RIUSCITO", ex.Message + " — espelli e reinserisci per riprovare.");
+            if (!_exiting)
+            {
+                var message = ex.Message + " — espelli e reinserisci per riprovare.";
+                if (token.IsCancellationRequested || _pending is not null) Log(message);
+                else Report("AVVIO NON RIUSCITO", message);
+            }
         }
         finally
         {
-            BootProgress.Visibility = Visibility.Collapsed;
             _launch = null;
-            LaunchButton.IsEnabled = _pending is not null;
+            if (!_exiting)
+            {
+                BootProgress.Visibility = Visibility.Collapsed;
+                LaunchButton.IsEnabled = _pending is not null;
+            }
         }
     }
 
