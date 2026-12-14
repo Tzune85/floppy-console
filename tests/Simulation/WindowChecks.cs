@@ -36,7 +36,7 @@ internal static class WindowChecks
         File.WriteAllText(Path.Combine(second, "cartridge.json"), """{"version":1,"title":"Portal","platform":"steam","appId":400}""");
         File.Copy(Path.Combine(AppContext.BaseDirectory, "sample.json"), Path.Combine(disk, "cartridge.json"));
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        var window = new MainWindow(MonitorOptions.Parse(["--test-folder", slot]))
+        var window = new MainWindow(MonitorOptions.Parse(["--test-folder", slot, "--dry-run"]))
         {
             WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000,
             ShowInTaskbar = false, ShowActivated = false
