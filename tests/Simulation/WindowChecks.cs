@@ -45,7 +45,7 @@ internal static class WindowChecks
         var status = (TextBlock)window.FindName("StatusText");
         var progress = (TextBlock)window.FindName("BootProgress");
         var log = (ListBox)window.FindName("LogList");
-        int Requests() => log.Items.Cast<object>().Count(item => item.ToString()!.Contains("SIMULAZIONE: steam://rungameid/"));
+        int Requests() => log.Items.Cast<MainWindow.LogEntry>().Count(item => item.Message.Contains("SIMULAZIONE: steam://rungameid/"));
         void Click() => launch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         async Task Exercise()
         {
@@ -73,7 +73,7 @@ internal static class WindowChecks
             await WaitFor(() => !window.IsVisible, "return to tray");
             await Task.Delay(1500);
             if (window.IsVisible || Requests() != 1) throw new Exception("Expected a single confirmed request.");
-            if (log.Items.Cast<object>().Any(item => item.ToString()!.Contains("Audio non disponibile")))
+            if (log.Items.Cast<MainWindow.LogEntry>().Any(item => item.Message.Contains("Audio non disponibile")))
                 throw new Exception("Chime playback failed.");
             Directory.Move(slot, disk);
             await WaitFor(() => status.Text == "Inserisci un floppy", "ejection");

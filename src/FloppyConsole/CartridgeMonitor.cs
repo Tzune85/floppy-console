@@ -1,11 +1,10 @@
 using System;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace FloppyConsole;
 
-internal enum DriveState { Waiting, Reading, Ready, DiskError, ReaderError }
+internal enum DriveState { Waiting, Reading, Ready, DiskError, ReaderError, Ejected }
 
 internal sealed record DriveUpdate(DriveState State, string Status, string? Message = null,
     Cartridge? Ready = null, string? MediaDescription = null)
@@ -13,69 +12,111 @@ internal sealed record DriveUpdate(DriveState State, string Status, string? Mess
     public bool IsDiskReadError => State == DriveState.DiskError;
 }
 
-internal sealed class CartridgeMonitor(MonitorOptions options, Action<DriveUpdate> report)
+internal sealed class CartridgeMonitor
 {
-    // Pausing the worker does not count as ejecting a cartridge.
-    public bool Handled { get; private set; }
+    private readonly DriveAccess _access;
+    private readonly Action<DriveUpdate> _report;
+    private readonly TimeSpan _interval;
+    private readonly TimeProvider _clock;
+    private volatile bool _handled;
+    private int _absentCount;
+    private bool _waitingReported;
+    private string? _lastReaderError;
 
-    public async Task RunAsync(CancellationToken token)
+    public CartridgeMonitor(MonitorOptions options, Action<DriveUpdate> report,
+        DriveAccess? access = null, TimeSpan? interval = null, TimeProvider? clock = null)
     {
-        // One attempt per insertion; reset only after two consecutive absent probes.
-        int absentCount = 0;
-        bool waitingReported = false;
+        _access = access ?? new DriveAccess(new DriveProbe(options));
+        _report = report;
+        _interval = interval ?? TimeSpan.FromSeconds(options.IsSimulation ? 1 : 5);
+        _clock = clock ?? TimeProvider.System;
+    }
+
+    // Only the monitor worker mutates insertion state. Pausing does not rearm.
+    public bool Handled => _handled;
+
+    public async Task RunAsync(CancellationToken token, Action<DriveUpdate>? receiver = null)
+    {
+        _absentCount = 0;
+        _waitingReported = false;
+        _lastReaderError = null;
         while (!token.IsCancellationRequested)
         {
-            try
-            {
-                bool ready = options.IsSimulation ? Directory.Exists(options.Root) : DriveReady();
-                if (!ready)
-                {
-                    absentCount = Math.Min(2, absentCount + 1);
-                    if (absentCount == 2)
-                    {
-                        if (Handled) report(new(DriveState.Waiting, "CARTUCCIA ESPULSA", "Rimozione rilevata."));
-                        Handled = false;
-                    }
-                    if (!Handled && !waitingReported)
-                    {
-                        report(new(DriveState.Waiting, "Inserisci un floppy"));
-                        waitingReported = true;
-                    }
-                }
-                else
-                {
-                    absentCount = 0;
-                    waitingReported = false;
-                    if (!Handled)
-                    {
-                        Handled = true;
-                        report(new(DriveState.Reading, "LETTURA CARTUCCIA", "Supporto rilevato."));
-                        var media = options.IsSimulation ? null : DriveMedia.ReadDescription(options.Root);
-                        try
-                        {
-                            var cartridge = Cartridge.Read(options.Root);
-                            token.ThrowIfCancellationRequested();
-                            report(new(DriveState.Ready, cartridge.Title!, "Cartuccia pronta. Premi Avvia per giocare.", cartridge, media));
-                        }
-                        catch (Exception ex) when (ex is not OperationCanceledException)
-                        {
-                            report(new(DriveState.DiskError, "DISK READ ERROR", ex.Message + " — espellere e reinserire per riprovare.", MediaDescription: media));
-                        }
-                    }
-                }
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                report(new(DriveState.ReaderError, "ERRORE LETTORE", ex.Message));
-            }
-            await Task.Delay(TimeSpan.FromSeconds(options.IsSimulation ? 1 : 5), token).ConfigureAwait(false);
+            await PollAsync(token, receiver).ConfigureAwait(false);
+            await Task.Delay(_interval, _clock, token).ConfigureAwait(false);
         }
     }
 
-    private bool DriveReady()
+    // Single iteration, also used by deterministic tests without polling sleeps.
+    // Callers must not run multiple iterations concurrently.
+    internal async Task PollAsync(CancellationToken token, Action<DriveUpdate>? receiver = null)
     {
-        var drive = new DriveInfo(options.Root);
-        // Do not probe a fixed or network drive as a physical floppy.
-        return drive.DriveType == DriveType.Removable && drive.IsReady;
+        void Publish(DriveUpdate update)
+        {
+            token.ThrowIfCancellationRequested();
+            (receiver ?? _report)(update);
+        }
+
+        bool ready;
+        try
+        {
+            ready = await _access.IsReadyAsync(token).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // An error is not proof of ejection. Keep any existing offer.
+            _absentCount = 0;
+            _waitingReported = false;
+            if (_lastReaderError != ex.Message)
+            {
+                _lastReaderError = ex.Message;
+                Publish(new(DriveState.ReaderError, "ERRORE LETTORE", ex.Message));
+            }
+            return;
+        }
+
+        _lastReaderError = null;
+        if (!ready)
+        {
+            _absentCount = Math.Min(2, _absentCount + 1);
+            if (_absentCount == 2 && _handled)
+            {
+                _handled = false;
+                Publish(new(DriveState.Ejected, "CARTUCCIA ESPULSA", "Rimozione rilevata."));
+            }
+            if (!_handled && !_waitingReported)
+            {
+                Publish(new(DriveState.Waiting, "Inserisci un floppy"));
+                _waitingReported = true;
+            }
+            return;
+        }
+
+        _absentCount = 0;
+        _waitingReported = false;
+        if (_handled) return;
+        Publish(new(DriveState.Reading, "LETTURA CARTUCCIA", "Supporto rilevato."));
+        Cartridge cartridge;
+        try
+        {
+            cartridge = await _access.ReadCartridgeAsync(token).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            token.ThrowIfCancellationRequested();
+            _handled = true;
+            Publish(new(DriveState.DiskError, "DISK READ ERROR", ex.Message + " — espellere e reinserire per riprovare."));
+            return;
+        }
+
+        string? media = null;
+        // Optional geometry must never invalidate a successfully read manifest.
+        try { media = await _access.ReadDescriptionAsync(token).ConfigureAwait(false); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { }
+        token.ThrowIfCancellationRequested();
+        _handled = true;
+        Publish(new(DriveState.Ready, cartridge.Title!, "Cartuccia pronta. Premi Avvia per giocare.", cartridge, media));
     }
 }

@@ -41,7 +41,7 @@ To test actual Steam launching without a reader, pass a generated cartridge fold
 .\FloppyConsole.exe --test-folder "cartridges\Portal [400]" --live
 ```
 
-Replace the example folder with an existing exported cartridge directory. The application starts in the tray; confirm the game in the launch prompt. Exit an existing dry-run instance before starting another instance. The ZIP also includes the Steam cartridge exporter.
+Replace the example folder with an existing exported cartridge directory. The application starts in the tray; confirm the game in the launch prompt. Only one instance is allowed per Windows session. Exit any existing instance from the tray before starting another with different options. The ZIP also includes the Steam cartridge exporter.
 
 ## Requirements
 
@@ -189,6 +189,8 @@ Choose either a physical drive or a simulated folder, not both. `--live` and `--
 - Both dry-run and live modes require user confirmation. The manifest is read again on a worker thread before launching to detect unreadable or changed cartridges.
 - The monitor offers a cartridge once per observed insertion. Two consecutive absent probes are required before rearming. A disk already present at startup counts as an insertion.
 - Physical readiness is currently polled every five seconds (one second in folder simulation). Some USB readers may activate the motor, fail to report readiness reliably or miss quick swaps. Readiness errors may be mistaken for removal.
+- Readiness and manifest I/O run off the UI thread, with a ten-second timeout for each wait on the device. Windows may continue a timed-out synchronous read; no new I/O is started until it returns. Pause and exit do not need to wait for that read. A stuck driver may require reconnecting the reader or restarting the application.
+- Reader errors are deduplicated and do not by themselves prove ejection or cancel an existing offer. A confirmed launch still revalidates the manifest.
 - A pause discards the pending launch offer. After resuming, eject the disk and wait for observed removal before reinserting.
 - The physical status line displays the medium's format and nominal capacity when available. If Windows only exposes filesystem capacity, that value is labeled `VOLUME`.
 - Ejecting a cartridge does not close a running game. Exit the application to stop monitoring completely.
@@ -202,7 +204,7 @@ dotnet run --project .\tests\Simulation
 dotnet run --project .\tests\Simulation -- --window
 ```
 
-The simulation check covers the sample cartridge, a second game, invalid AppIDs, duplicate prompt suppression, ejection/reinsertion and media descriptions. It also reports whether an immediate swap was observed. The window check requires a Windows desktop and exercises the tray, confirmation button, animation, chime playback request and return to the tray in dry run.
+Deterministic unit tests also exercise individual monitor polls, injected reader failures and fake launch requests without accessing Steam. The simulation check covers the sample cartridge, a second game, invalid AppIDs, duplicate prompt suppression, ejection/reinsertion and media descriptions. It also reports whether an immediate swap was observed. The window check requires a Windows desktop and exercises the tray, confirmation button, animation, chime playback request and return to the tray in dry run.
 
 | Path | Purpose |
 | --- | --- |

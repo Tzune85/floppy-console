@@ -33,27 +33,27 @@ var worker = monitor.RunAsync(stop.Token);
 
 try
 {
-    await WaitFor("Inserisci un floppy");
+    await WaitFor(DriveState.Waiting);
     Directory.Move(first, slot);
-    await WaitFor("Cyberpunk 2077");
+    await WaitFor(DriveState.Ready, appId: 1091500);
     Directory.Move(slot, first);
-    await WaitFor("CARTUCCIA ESPULSA");
+    await WaitFor(DriveState.Ejected);
     Directory.Move(second, slot);
-    await WaitFor("Portal");
+    await WaitFor(DriveState.Ready, appId: 400);
     await Task.Delay(TimeSpan.FromSeconds(2.5));
     VerifyOffer("Portal", "400", 1);
 
     Directory.Move(slot, second);
-    await WaitFor("CARTUCCIA ESPULSA", 2);
+    await WaitFor(DriveState.Ejected, 2);
     Directory.Move(invalid, slot);
-    await WaitFor("DISK READ ERROR");
+    await WaitFor(DriveState.DiskError);
     await Task.Delay(TimeSpan.FromSeconds(2.5));
     if (reports.Count(r => r.IsDiskReadError && r.Ready is null) != 1)
         throw new InvalidOperationException("Expected one read error for the invalid disk.");
     Directory.Move(slot, invalid);
-    await WaitFor("CARTUCCIA ESPULSA", 3);
+    await WaitFor(DriveState.Ejected, 3);
     Directory.Move(first, slot);
-    await WaitFor("Cyberpunk 2077", 2);
+    await WaitFor(DriveState.Ready, 2, 1091500);
     VerifyOffer("Cyberpunk 2077", "1091500", 2);
     if (reports.Any(r => r.MediaDescription is not null))
         throw new InvalidOperationException("Physical media details appeared in folder simulation.");
@@ -64,7 +64,7 @@ try
     Directory.Move(slot, first);
     Directory.Move(second, slot);
     await Task.Delay(TimeSpan.FromSeconds(3));
-    int quickOffers = Count("Portal") - 1;
+    int quickOffers = Count(DriveState.Ready, 400) - 1;
     Console.WriteLine($"Quick swap to Portal: {quickOffers} cartridge offer(s) observed.");
     if (quickOffers > 1) throw new InvalidOperationException("Duplicate offer on quick swap.");
 }
@@ -83,22 +83,22 @@ string Prepare(string name, string json)
     return directory.FullName;
 }
 
-int Count(string status) => reports.Count(r => r.Status == status);
+int Count(DriveState state, uint? appId = null) => reports.Count(r => r.State == state && (appId is null || r.Ready?.AppId == appId));
 
-async Task WaitFor(string status, int count = 1)
+async Task WaitFor(DriveState state, int count = 1, uint? appId = null)
 {
     var elapsed = Stopwatch.StartNew();
-    while (Count(status) < count)
+    while (Count(state, appId) < count)
     {
         if (worker.IsCompleted) throw new InvalidOperationException("Monitor stopped.", worker.Exception);
         if (elapsed.Elapsed > TimeSpan.FromSeconds(8))
-            throw new TimeoutException($"Waiting for {status} ({count}). Log: {string.Join(", ", reports)}");
+            throw new TimeoutException($"Waiting for {state}/{appId} ({count}). Log: {string.Join(", ", reports)}");
         await Task.Delay(25);
     }
 }
 
 void VerifyOffer(string title, string appId, int count)
 {
-    if (reports.Count(r => r.Ready?.LaunchUri == "steam://rungameid/" + appId && r.Status == title) != count)
+    if (reports.Count(r => r.Ready?.LaunchUri == "steam://rungameid/" + appId && r.Ready?.Title == title) != count)
         throw new InvalidOperationException($"Unexpected offer for {title}.");
 }
