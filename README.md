@@ -19,6 +19,24 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 
 **Experimental:** real USB floppy detection and live Steam launches still need validation. The folder simulation has been exercised; the hardware behavior is not yet certified. The current UI is in Italian.
 
+## Download and run
+
+When a release is published, download the Windows x64 ZIP from [GitHub Releases](https://github.com/Tzune85/floppy-console/releases), extract it to a writable folder and run `FloppyConsole.exe`. The package is self-contained; no .NET installation is needed for the published executable.
+
+Double-clicking the executable starts the physical A: monitor in dry-run mode. To enable actual Steam launches, open PowerShell in the extracted folder:
+
+```powershell
+.\FloppyConsole.exe --drive A: --live
+```
+
+To test actual Steam launching without a reader, pass a generated cartridge folder instead:
+
+```powershell
+.\FloppyConsole.exe --test-folder "cartridges\Portal [400]" --live
+```
+
+Replace the example folder with an existing exported cartridge directory. The application starts in the tray; confirm the game in the launch prompt. Exit an existing dry-run instance before starting another instance. The ZIP also includes the Steam cartridge exporter.
+
 ## Requirements
 
 - Windows 11.
@@ -172,6 +190,7 @@ Choose either a physical drive or a simulated folder, not both. The launch anima
 
 ```powershell
 dotnet build .\src\FloppyConsole
+dotnet test .\tests\UnitTests
 dotnet run --project .\tests\Simulation
 dotnet run --project .\tests\Simulation -- --window
 ```
@@ -189,6 +208,25 @@ The simulation check covers the sample cartridge, a second game, invalid AppIDs,
 | `tests/Simulation/` | Hardware-free monitor and desktop checks |
 | `AGENTS.md` | Project conventions and instructions for coding agents |
 
+## CI and manual releases
+
+GitHub Actions runs the Windows build, MSTest unit tests and monitor simulation automatically on pushes and pull requests targeting main. Unit test reports are uploaded as TRX artifacts. The interactive desktop check is run separately on a Windows desktop.
+
+Releases are never triggered automatically by a push or merge. Maintainers can open **Actions → Release → Run workflow**, select main and:
+
+- Leave `dry_run` enabled to preview the next version and release notes without publishing.
+- Disable `dry_run` to publish a release when ready. The workflow re-runs CI first; failed checks block publication.
+
+Semantic-release calculates the version from Conventional Commits and Git tags, generates release notes, builds a versioned self-contained Windows x64 ZIP, then creates the GitHub release. No npm package is published. `feat:` triggers a minor release, `fix:` a patch, and `BREAKING CHANGE:` a major release after the initial release. If no version tag exists, the normal first version is 1.0.0. Documentation and test-only commits normally do not trigger a new release.
+
+For local package testing only (no GitHub publication):
+
+```powershell
+.\scripts\Publish-Release.ps1 -Version 0.1.0
+```
+
+The archive is created under `dist/`, which is ignored by Git. Remove the existing versioned staging directory explicitly before rebuilding the same version. The CI and release workflow configuration is in place; the first successful workflow and published release still need verification.
+
 ## Roadmap
 
 - [x] Retro launcher UI, custom window chrome and icon.
@@ -196,6 +234,7 @@ The simulation check covers the sample cartridge, a second game, invalid AppIDs,
 - [x] Steam manifest support and folder simulation.
 - [ ] Validate the physical USB reader and minimize mechanical polling.
 - [ ] Validate live Steam launching.
+- [ ] Verify automated CI and the manual semantic-release workflow end to end.
 - [x] Standalone PowerShell Steam cartridge exporter (Windows validation pending).
 - [ ] Cartridge Manager: integrated Steam library discovery, cartridge creation and read-back verification.
 - [ ] Persistent settings, optional Windows startup and English/Italian localization.
