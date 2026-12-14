@@ -2,11 +2,13 @@
 
 **Modern games. Retro rituals.**
 
+[![CI](https://github.com/Tzune85/floppy-console/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Tzune85/floppy-console/actions/workflows/ci.yml) · [Downloads and releases](https://github.com/Tzune85/floppy-console/releases)
+
 Turn physical 3.5-inch floppy disks into game cartridges for modern PC gaming. Insert a disk, confirm the launch in a DOS-inspired interface, and let Steam start the game.
 
 Floppy Console does not store games on floppy disks. Each disk holds a tiny manifest identifying a game already available through Steam. The game itself remains on your PC.
 
-## Current status — v0.1 (MVP)
+## Current status — MVP
 
 - Windows 11 desktop application built with C#, .NET 10 and WPF, with no external packages.
 - DOS-inspired interface with pixel-art diskette, custom title bar, application/tray icon, event log and keyboard shortcuts.
@@ -21,7 +23,11 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 
 ## Download and run
 
-When a release is published, download the Windows x64 ZIP from [GitHub Releases](https://github.com/Tzune85/floppy-console/releases), extract it to a writable folder and run `FloppyConsole.exe`. The package is self-contained; no .NET installation is needed for the published executable.
+1. Open [GitHub Releases](https://github.com/Tzune85/floppy-console/releases).
+2. Once a release is available, download `FloppyConsole-<version>-win-x64.zip` from its **Assets** section (not the automatically generated source-code archives).
+3. Extract the ZIP to a writable folder and run `FloppyConsole.exe`.
+
+The ZIP is the portable, self-contained Windows x64 application package. It also contains the Steam cartridge exporter and README. No .NET installation or installer is needed to run the published executable. The GitHub Packages registry (NuGet/npm/container packages) is not used for this desktop application.
 
 Double-clicking the executable starts the physical A: monitor in live mode. Actual launching still requires confirmation. To test a physical drive without launching Steam, open PowerShell in the extracted folder:
 
@@ -80,7 +86,7 @@ The manifest must not exceed 4 KiB. No executable, shortcut or script is require
 
 ## Generate cartridges from your installed Steam games
 
-From the repository root in PowerShell:
+From the extracted release folder or repository root in PowerShell:
 
 ```powershell
 .\scripts\Export-SteamCartridges.ps1
@@ -100,7 +106,7 @@ cartridges/
 
 The output is UTF-8 without a BOM and follows the version 1 cartridge format. Duplicate AppIDs in the selected libraries are consolidated and existing output files are not overwritten. The entire `cartridges/` directory is ignored by Git. No games are copied, no network requests are made, and no floppy is written automatically. Copy the desired `cartridge.json` to the root of a floppy yourself.
 
-The script uses Steam's installed-state flag and checks the installation directory. Steam app manifests can also represent tools, runtimes or dedicated servers; review the exported files before using them. Other launchers are not supported yet. The export script still needs validation on a Windows machine with Steam installed.
+The script uses Steam's installed-state flag and checks the installation directory. Steam app manifests can also represent tools, runtimes or dedicated servers; review the exported files before using them. Other launchers are not supported yet. The exporter has been manually verified on Windows across three Steam libraries: 21 manifests generated with no reported errors. A No Man's Sky manifest was also checked in the launcher. Broader edge-case testing remains pending.
 
 ## Try it without a floppy drive
 
@@ -213,10 +219,9 @@ The simulation check covers the sample cartridge, a second game, invalid AppIDs,
 
 GitHub Actions runs the Windows build, MSTest unit tests and monitor simulation automatically on pushes and pull requests targeting main. Unit test reports are uploaded as TRX artifacts. The interactive desktop check is run separately on a Windows desktop.
 
-Releases are never triggered automatically by a push or merge. Maintainers can open **Actions → Release → Run workflow**, select main and:
+Releases are never triggered automatically by a push or merge. Maintainers can open [Actions → Release](https://github.com/Tzune85/floppy-console/actions/workflows/release.yml), choose **Run workflow**, select `main` and **uncheck `dry_run` to publish**. The workflow re-runs CI first; failed checks block publication.
 
-- Leave `dry_run` enabled to preview the next version and release notes without publishing.
-- Disable `dry_run` to publish a release when ready. The workflow re-runs CI first; failed checks block publication.
+The `dry_run` checkbox is enabled by default for a release preview. A successful preview does **not** create a tag, build the release ZIP, or publish a GitHub Release. Confirm that the `Publish release` step ran rather than being skipped. This workflow input is independent of the application's `--dry-run` command-line flag.
 
 Semantic-release calculates the version from Conventional Commits and Git tags, generates release notes, builds a versioned self-contained Windows x64 ZIP, then creates the GitHub release. No npm package is published. `feat:` triggers a minor release, `fix:` a patch, and `BREAKING CHANGE:` a major release after the initial release. If no version tag exists, the normal first version is 1.0.0. Documentation and test-only commits normally do not trigger a new release.
 
@@ -226,7 +231,7 @@ For local package testing only (no GitHub publication):
 .\scripts\Publish-Release.ps1 -Version 0.1.0
 ```
 
-The archive is created under `dist/`, which is ignored by Git. Remove the existing versioned staging directory explicitly before rebuilding the same version. The CI and release workflow configuration is in place; the first successful workflow and published release still need verification.
+The archive is created under `dist/`, which is ignored by Git. Remove the existing versioned staging directory explicitly before rebuilding the same version. CI has passed with 28 unit tests and the monitor integration test. The first manual semantic-release preview also passed and calculated version 1.0.0; it did not build or publish a package. Actual publication and validation of the downloaded release asset remain pending.
 
 ## Roadmap
 
@@ -235,8 +240,9 @@ The archive is created under `dist/`, which is ignored by Git. Remove the existi
 - [x] Steam manifest support and folder simulation.
 - [ ] Validate the physical USB reader and minimize mechanical polling.
 - [ ] Validate live Steam launching.
-- [ ] Verify automated CI and the manual semantic-release workflow end to end.
-- [x] Standalone PowerShell Steam cartridge exporter (Windows validation pending).
+- [x] Verify automated CI and manual semantic-release preview.
+- [ ] Publish and verify the downloadable Windows package.
+- [x] Standalone PowerShell Steam cartridge exporter (initial Windows multi-library test passed).
 - [ ] Cartridge Manager: integrated Steam library discovery, cartridge creation and read-back verification.
 - [ ] Persistent settings, optional Windows startup and English/Italian localization.
 - [ ] Per-cartridge artwork and printable floppy labels.
