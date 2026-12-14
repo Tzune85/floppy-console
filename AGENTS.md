@@ -45,6 +45,7 @@ From the repository root on Windows with .NET 10 SDK:
 
 ```powershell
 dotnet build .\src\FloppyConsole
+dotnet test .\tests\UnitTests
 dotnet run --project .\tests\Simulation
 dotnet run --project .\tests\Simulation -- --window
 ```
@@ -54,6 +55,16 @@ dotnet run --project .\tests\Simulation -- --window
 - Test visual changes at different window sizes and DPI scales when possible.
 - Report exactly what was run and what passed or failed. Do not claim physical compatibility, real launch success or audible playback from simulation alone.
 - Keep README.md synchronized with actual behavior, commands, limitations and roadmap.
+
+## CI and release policy
+
+- CI runs automatically for pushes and pull requests targeting main on a Windows runner: build, MSTest unit tests, monitor simulation and TRX report. Unit test dependencies are allowed only in the test project. The WPF desktop check remains a separate local test.
+- **Never publish releases automatically on push, pull request or tag.** Only the maintainer may initiate the Release workflow manually on main using workflow_dispatch. The workflow defaults to a semantic-release dry run; disable dry_run deliberately to publish.
+- Re-run CI before releasing. A failed test or packaging failure must block publication. Use full Git history and tags to calculate the next version.
+- Follow Conventional Commits: feat for functionality, fix for bug fixes, BREAKING CHANGE for breaking changes, docs/test/ci/chore for non-release changes.
+- semantic-release handles version selection, tags and GitHub release notes; no npm package is published. The prepare hook builds a self-contained win-x64 package with the calculated version and the exporter script.
+- Do not create a release or version tag on the maintainer's behalf without an explicit request. Without an existing release tag, semantic-release normally starts at 1.0.0; discuss any desired 0.x baseline with the maintainer.
+- Keep generated packages and test results out of Git. Do not claim CI or publication has passed until the corresponding workflow result has been checked.
 
 ## Development roadmap and pending backlog
 
@@ -65,7 +76,7 @@ Use this backlog to retain the product discussions across coding sessions. The e
 - [ ] Check motor and LED activity during readiness polling. Investigate driver-supported media-change notifications; keep a conservative polling fallback if needed. Record the reader model, observed behavior and limitations.
 - [ ] Validate an actual Steam launch on Windows 11 with explicit confirmation; verify that the window returns to the tray and that the running game is unaffected by ejection.
 - [ ] Verify keyboard shortcuts, focus behavior, tray lifecycle and custom window chrome at different DPI scales and window sizes.
-- [ ] Prepare a distributable Windows executable/package and document installation and launch instructions. Evaluate single-file publishing without changing the technology stack.
+- [ ] Validate the Windows single-file release package and manual semantic-release workflow end to end. Unit test/CI/release configuration exists; verify the workflow results before marking it complete.
 - [ ] Update README with verified hardware/live behavior and a screenshot of the live version. The maintainer explicitly wants to add the public screenshot only once the live version is ready.
 
 Physical tests require the maintainer's hardware. Do not block hardware-independent development on these tests, and do not claim they passed based on folder simulation.
