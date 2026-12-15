@@ -1,0 +1,12 @@
+{
+  "name": "floppy-console-release-tooling",
+  "private": true,
+  "scripts": {
+    "release": "semantic-release",
+    "release:preview": "semantic-release --dry-run",
+    "release:check": "node scripts/check-release-tooling.cjs"
+  },
+  "devDependencies": {
+    "semantic-release": "25.0.9"
+  }
+}

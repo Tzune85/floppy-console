@@ -48,7 +48,7 @@ Replace the example folder with an existing exported cartridge directory. The ap
 ## Requirements
 
 - Windows 11.
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to build and run from source.
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to build and run from source. `global.json` selects .NET 10.0.100 or a later stable .NET 10 feature band/patch; prerelease SDKs are excluded.
 - Steam and access to the selected game for live launching; install the game in advance for immediate play.
 - Optional: a USB floppy drive and compatible, readable floppy disks.
 
@@ -222,13 +222,13 @@ Deterministic unit tests also exercise individual monitor polls, injected reader
 
 ## CI and manual releases
 
-GitHub Actions runs the Windows build, MSTest unit tests and monitor simulation automatically on pushes and pull requests targeting main. Unit test reports are uploaded as TRX artifacts. The interactive desktop check is run separately on a Windows desktop.
+GitHub Actions runs the Windows build, MSTest unit tests, monitor simulation, package smoke check and locked release-tool installation automatically on pushes and pull requests targeting main. CI uses commit-pinned actions and cancels superseded push/PR checks; manual release runs are not canceled. Unit test reports are uploaded as TRX artifacts. The interactive desktop check is run separately on a Windows desktop.
 
 Releases are never triggered automatically by a push or merge. Maintainers can open [Actions → Release](https://github.com/Tzune85/floppy-console/actions/workflows/release.yml), choose **Run workflow**, select `main` and **uncheck `dry_run` to publish**. The workflow re-runs CI first; failed checks block publication.
 
-The `dry_run` checkbox is enabled by default for a release preview. A successful preview does **not** create a tag, build the release ZIP, or publish a GitHub Release. Confirm that the `Publish release` step ran rather than being skipped. This workflow input is independent of the application's `--dry-run` command-line flag.
+The `dry_run` checkbox is enabled by default for a release preview. A successful preview does **not** create a tag, build a versioned release ZIP for publication, or publish a GitHub Release. Its CI prerequisite now builds and smoke-tests a separate disposable package at version `0.0.1`. Confirm that the `Publish release` step ran rather than being skipped. This workflow input is independent of the application's `--dry-run` command-line flag.
 
-Semantic-release calculates the version from Conventional Commits and Git tags, generates release notes, builds a versioned self-contained Windows x64 ZIP, then creates the GitHub release. No npm package is published. `feat:` triggers a minor release, `fix:` a patch, and `BREAKING CHANGE:` a major release after the initial release. If no version tag exists, the normal first version is 1.0.0. Documentation and test-only commits normally do not trigger a new release.
+Semantic-release calculates the version from Conventional Commits and Git tags, generates release notes, builds a versioned self-contained Windows x64 ZIP, then creates the GitHub release. Release tooling is installed with Node.js 24 and `npm ci` from `package-lock.json` (semantic-release is pinned to 25.0.9). Use `npm run release:check` after `npm ci` to verify the installed and locked semantic-release version. The manual preview step calls `npm run release:preview`, whose script includes `--dry-run` directly rather than forwarding flags through PowerShell. No npm package is published. `feat:` triggers a minor release, `fix:` a patch, and `BREAKING CHANGE:` a major release after the initial release. If no version tag exists, the normal first version is 1.0.0. Documentation and test-only commits normally do not trigger a new release.
 
 For local package testing only (no GitHub publication):
 
@@ -236,7 +236,7 @@ For local package testing only (no GitHub publication):
 .\scripts\Publish-Release.ps1 -Version 0.1.0
 ```
 
-The archive is created under `dist/`, which is ignored by Git. Remove the existing versioned staging directory explicitly before rebuilding the same version. CI passed for PR #1 (Windows build, unit tests including nine new regression tests, and monitor integration simulation). The maintainer also passed the local WPF desktop check before the diagnostic-only follow-up commit, built and exercised the standalone EXE in folder dry-run mode, checked duplicate-instance rejection, and confirmed that pausing stops the empty reader's periodic click. CI and the maintainer's Windows desktop dry-run check also passed for PR #2, including safe title rendering, BOM support, AppID preview and stale cartridge rejection. The initial semantic-release preview passed. Version v0.1.0 is published with a downloadable Windows x64 package; validation of the downloaded release asset and the full physical floppy workflow remain pending. A real Steam launch of No Man's Sky from a simulated cartridge folder succeeded on Windows 11.
+The archive is created under `dist/`, which is ignored by Git. The script extracts the ZIP to a temporary directory, verifies the required files and executes the extracted EXE with `--package-check <version>` to check the assembly version, WPF icon and embedded audio resources. The check never monitors a drive, plays audio or launches Steam. A failing check aborts packaging; the failed archive is removed. The UI displays the assembly version (local baseline `v0.1.0`, overridden by the package version). Remove the existing versioned staging directory explicitly before rebuilding the same version. CI passed for PR #1 (Windows build, unit tests including nine new regression tests, and monitor integration simulation). The maintainer also passed the local WPF desktop check before the diagnostic-only follow-up commit, built and exercised the standalone EXE in folder dry-run mode, checked duplicate-instance rejection, and confirmed that pausing stops the empty reader's periodic click. CI and the maintainer's Windows desktop dry-run check also passed for PR #2, including safe title rendering, BOM support, AppID preview and stale cartridge rejection. The initial semantic-release preview passed. Version v0.1.0 is published with a downloadable Windows x64 package; validation of the downloaded release asset and the full physical floppy workflow remain pending. A real Steam launch of No Man's Sky from a simulated cartridge folder succeeded on Windows 11.
 
 ## Roadmap
 
@@ -246,7 +246,8 @@ The archive is created under `dist/`, which is ignored by Git. Remove the existi
 - [x] Monitor stability and testability (P0/P1, PR #1).
 - [x] Initial empty USB reader check: A: recognized, polling activity and pause observed.
 - [x] Compatibility fixes (P2, PR #2): UTF-8 BOM, safe title display and AppID before confirmation; CI and local WPF dry-run check passed.
-- [ ] Release/CI improvements (P3): assembly version, packaging smoke test and CI hardening.
+- [x] Release/CI improvements (P3, PR #3): assembly version, package smoke check, pinned actions/SDK policy, CI concurrency and npm lockfile implemented. Local Windows desktop test, extracted package smoke check (0.0.1), npm ci and explicit release-tool version check passed. CI passed at 55a28b6; post-merge manual release preview remains pending.
+- [ ] Validate the updated manual release workflow with a dry run on main (no publication).
 - [ ] Maintainability (P4): localization, exporter edge cases, license decision and tooling.
 - [ ] Validate physical media insertion/reading/ejection, unformatted disks and media-change notifications; minimize mechanical polling.
 - [x] Validate live Steam launching from a simulated cartridge folder (No Man's Sky, Windows 11).

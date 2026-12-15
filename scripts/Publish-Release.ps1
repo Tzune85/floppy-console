@@ -27,4 +27,41 @@ $license = Join-Path $root 'LICENSE'
 if (Test-Path -LiteralPath $license -PathType Leaf) { Copy-Item -LiteralPath $license -Destination $stage }
 
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive -Force
-Write-Host "Release package: $archive"
+
+# Verify the delivered archive, not just the staging directory.
+$extract = Join-Path ([IO.Path]::GetTempPath()) ("floppy-package-check-" + [Guid]::NewGuid().ToString('N'))
+try {
+    Expand-Archive -LiteralPath $archive -DestinationPath $extract
+    $extractedExe = Join-Path $extract 'FloppyConsole.exe'
+    foreach ($relative in @('FloppyConsole.exe', 'README.md', 'scripts/Export-SteamCartridges.ps1')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $extract $relative) -PathType Leaf)) {
+            throw "Release archive missing required file: $relative"
+        }
+    }
+    if ((Test-Path -LiteralPath $license -PathType Leaf) -and -not (Test-Path -LiteralPath (Join-Path $extract 'LICENSE') -PathType Leaf)) {
+        throw 'Release archive missing LICENSE.'
+    }
+
+    $process = Start-Process -FilePath $extractedExe -ArgumentList @('--package-check', $Version) -WorkingDirectory $extract -PassThru
+    try {
+        if (-not $process.WaitForExit(60000)) {
+            $process.Kill()
+            $process.WaitForExit()
+            throw 'Packaged executable did not complete its smoke check within 60 seconds.'
+        }
+        if ($process.ExitCode -ne 0) {
+            throw "Packaged executable smoke check failed (exit $($process.ExitCode); 3 = version mismatch, 4 = resource failure)."
+        }
+    }
+    finally { $process.Dispose() }
+}
+catch {
+    # Never leave a failed archive available for the release upload step.
+    Remove-Item -LiteralPath $archive -Force -ErrorAction SilentlyContinue
+    throw
+}
+finally {
+    if (Test-Path -LiteralPath $extract) { Remove-Item -LiteralPath $extract -Recurse -Force }
+}
+
+Write-Host "Release package verified: $archive"

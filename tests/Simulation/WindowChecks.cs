@@ -54,6 +54,7 @@ internal static class WindowChecks
             WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000,
             ShowInTaskbar = false, ShowActivated = false
         };
+        var version = (TextBlock)window.FindName("VersionText");
         var launch = (Button)window.FindName("LaunchButton");
         var status = (TextBlock)window.FindName("StatusText");
         var progress = (TextBlock)window.FindName("BootProgress");
@@ -81,6 +82,8 @@ internal static class WindowChecks
         void Click() => launch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         async Task Exercise()
         {
+            if (version.Text != "v" + typeof(MainWindow).Assembly.GetName().Version!.ToString(3))
+                throw new Exception("Displayed version does not match the application assembly.");
             await WaitFor(() => status.Text == "Inserisci un floppy", "empty slot");
             if (window.IsVisible || launch.IsEnabled) throw new Exception("Expected idle tray.");
             CheckTarget(null);

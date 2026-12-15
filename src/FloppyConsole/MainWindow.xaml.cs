@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     internal MainWindow(MonitorOptions options, DriveAccess? access = null, ILauncher? launcher = null)
     {
         InitializeComponent();
+        VersionText.Text = AppVersion.Display;
         _options = options;
         access ??= new DriveAccess(new DriveProbe(options));
         _monitor = new CartridgeMonitor(options, _ => { }, access);

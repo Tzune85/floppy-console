@@ -19,6 +19,7 @@ Floppy Console turns physical 3.5-inch floppy disks into game cartridges for mod
 ## UI identity and interaction
 
 - Preserve the established DOS-inspired visual identity: navy backgrounds, aqua accents, amber cartridge title, cream pixel-art wordmark, Consolas text and square borders.
+- Display the application assembly version, not a hardcoded UI label. Development builds use the project baseline; packaging overrides it with the semantic-release version.
 - Keep the custom dark title bar, application/tray icon, tagline and keyboard shortcut footer. Preserve window dragging, resizing, maximize/restore, keyboard access and DPI behavior.
 - Start in the notification area; show the launch prompt on a valid insertion. Respect Windows focus restrictions. Closing the window hides it; F10 exits.
 - Enter confirms launch, F2 pauses/resumes monitoring. Preserve explicit confirmation, short block animation, launch chime and distinct disk-error feedback.
@@ -62,12 +63,12 @@ dotnet run --project .\tests\Simulation -- --window
 
 ## CI and release policy
 
-- CI runs automatically for pushes and pull requests targeting main on a Windows runner: build, MSTest unit tests, monitor simulation and TRX report. Unit test dependencies are allowed only in the test project. The WPF desktop check remains a separate local test.
+- CI runs automatically for pushes and pull requests targeting main on a Windows runner: build, MSTest unit tests, monitor simulation, package smoke check, locked release-tool installation and TRX report. Pin actions to verified commit SHAs; use the stable .NET 10 SDK policy in `global.json` and Node.js 24. Superseded push/PR CI may be canceled, manual release CI must not be canceled. Unit test dependencies are allowed only in the test project. The WPF desktop check remains a separate local test.
 - **Never publish releases automatically on push, pull request or tag.** Only the maintainer may initiate the Release workflow manually on main using workflow_dispatch. The workflow defaults to a semantic-release dry run; disable dry_run deliberately to publish.
-- Re-run CI before releasing. A failed test or packaging failure must block publication. Use full Git history and tags to calculate the next version.
+- Re-run CI before releasing. A failed test or packaging failure must block publication. CI packages a disposable version `0.0.1`; the semantic-release prepare hook separately packages the calculated release version. Both verify the extracted ZIP and run the self-contained EXE with `--package-check <version>`, with no monitoring, UI, sound playback or Steam requests. Preserve that explicit diagnostic mode and keep ordinary startup defaults unchanged. Use full Git history and tags to calculate the next version.
 - Follow Conventional Commits: feat for functionality, fix for bug fixes, BREAKING CHANGE for breaking changes, docs/test/ci/chore for non-release changes.
 - The published EXE must start in live physical-drive mode without command-line arguments. Dry-run application tests and the semantic-release dry_run input are separate concepts. Do not change runtime defaults based on build configuration.
-- semantic-release handles version selection, tags and GitHub release notes; no npm package is published. The prepare hook builds a self-contained win-x64 package with the calculated version and the exporter script.
+- semantic-release handles version selection, tags and GitHub release notes; no npm package is published. Pin semantic-release and commit its npm lockfile; install with `npm ci` rather than `npx` fetching dependencies on every release. Do not fabricate a lockfile; regenerate using npm when changing the tooling. Use `npm run release:check` to assert declared, locked and installed versions agree. Use `npm run release:preview` (with the dry-run flag embedded in the script), never forward the publication safety flag through PowerShell. The prepare hook builds a self-contained win-x64 package with the calculated version and the exporter script.
 - Do not create a release or version tag on the maintainer's behalf without an explicit request. Without an existing release tag, semantic-release normally starts at 1.0.0; discuss any desired 0.x baseline with the maintainer.
 - Keep generated packages and test results out of Git. Do not claim CI or publication has passed until the corresponding workflow result has been checked.
 
@@ -82,7 +83,8 @@ Use this backlog to retain the product discussions across coding sessions. The e
 - [x] Initial empty-reader check: Windows 11 recognized A:; live physical monitoring was responsive, an audible click occurred roughly every five seconds, and F2 pause stopped it. The front LED was off with no disk inserted. No physical media or real game launch was tested.
 - [ ] Investigate whether the reader/driver reports actual insertion and ejection via `WM_DEVICECHANGE` or another media-change notification before replacing polling. Test with physical media, measure click/LED behavior and record the exact reader model; retain a conservative fallback. Consider a configurable poll interval in settings if notifications are unreliable.
 - [x] P2 compatibility (PR #2): UTF-8 BOM with size limit preserved, safe title display and AppID preview implemented with regression tests. Windows CI and maintainer's local WPF dry-run check passed, including stale cartridge rejection. Optional media description failure handling was already implemented in P0/P1. Physical media validation remains pending.
-- [ ] P3 release/CI: assembly-derived displayed version, packaging smoke check, dependency/action pinning and CI concurrency.
+- [x] P3 release/CI (PR #3): assembly-derived displayed version, extracted-package smoke check, verified action SHA pins, stable SDK policy, CI concurrency and npm lockfile implemented. Maintainer passed local desktop simulation, package smoke check (0.0.1), npm ci and explicit release-tool version check. CI passed at 55a28b6.
+- [ ] Validate the updated manual release preview on main after merging P3, keeping dry_run enabled. No publication until explicitly requested by the maintainer.
 - [ ] P4 maintainability: English/Italian resources, exporter edge cases, license decision, Windows session-ending behavior and tooling as appropriate.
 
 - [ ] Test insertion, ejection, reinsertion and swaps using the actual USB floppy reader. Test valid cartridges, blank disks, unreadable disks and malformed manifests.
