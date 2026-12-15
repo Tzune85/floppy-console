@@ -54,6 +54,7 @@ dotnet test .\tests\UnitTests
 dotnet run --project .\tests\Simulation
 dotnet run --project .\tests\Simulation -- --window
 dotnet run --project .\tests\Simulation -- --window --english
+powershell -NoProfile -File .\tests\Simulation\Test-SteamExporter.ps1
 ```
 
 - Run the build and simulation checks before and after relevant changes. The window check requires a Windows desktop; do not interact with the window while the automated check runs. Use its failure diagnostics to distinguish visibility problems from launch-count failures.
@@ -64,7 +65,7 @@ dotnet run --project .\tests\Simulation -- --window --english
 
 ## CI and release policy
 
-- CI runs automatically for pushes and pull requests targeting main on a Windows runner: build, MSTest unit tests, monitor simulation, package smoke check, locked release-tool installation and TRX report. Pin actions to verified commit SHAs; use the stable .NET 10 SDK policy in `global.json` and Node.js 24. Superseded push/PR CI may be canceled, manual release CI must not be canceled. Unit test dependencies are allowed only in the test project. The WPF desktop check remains a separate local test.
+- CI runs automatically for pushes and pull requests targeting main on a Windows runner: build, MSTest unit tests, monitor simulation, isolated Steam exporter fixtures on Windows PowerShell 5.1, package smoke check, locked release-tool installation and TRX report. Pin actions to verified commit SHAs; use the stable .NET 10 SDK policy in `global.json` and Node.js 24. Superseded push/PR CI may be canceled, manual release CI must not be canceled. Unit test dependencies are allowed only in the test project. The WPF desktop check remains a separate local test.
 - **Never publish releases automatically on push, pull request or tag.** Only the maintainer may initiate the Release workflow manually on main using workflow_dispatch. The workflow defaults to a semantic-release dry run; disable dry_run deliberately to publish.
 - Re-run CI before releasing. A failed test or packaging failure must block publication. CI packages a disposable version `0.0.1`; the semantic-release prepare hook separately packages the calculated release version. Both verify the extracted ZIP and run the self-contained EXE with `--package-check <version>`, with no monitoring, UI, sound playback or Steam requests. Preserve that explicit diagnostic mode and keep ordinary startup defaults unchanged. Use full Git history and tags to calculate the next version.
 - Follow Conventional Commits: feat for functionality, fix for bug fixes, BREAKING CHANGE for breaking changes, docs/test/ci/chore for non-release changes.
@@ -101,7 +102,7 @@ Physical tests require the maintainer's hardware. Do not block hardware-independ
 ### Standalone cartridge generator — bridge to Cartridge Manager
 
 - The interactive PowerShell helper `scripts/Export-SteamCartridges.ps1` exports version 1 manifests from local Steam libraries. It detects Steam's registered libraries and allows manual paths and library selection, including across multiple fixed drives.
-- [ ] Validate the helper on Windows PowerShell with Steam installed on multiple drives, duplicate AppIDs, Unicode titles, invalid manifests, existing exports and no installed games. Verify output is UTF-8 without BOM and readable by the launcher.
+- [ ] Validate the improved helper on Windows PowerShell: isolated fixture coverage exists for scoped VDF, escaped/Unicode titles, duplicate AppIDs, invalid/uninstalled manifests, existing exports and empty libraries. Run CI and repeat discovery on the maintainer's real multi-drive Steam installation. Output remains UTF-8 without BOM. Explicit `-LibraryPath` bypasses discovery; output must stay on a local fixed drive. Preserve no-overwrite semantics and stage new files before renaming.
 - Keep generated personal game manifests under the root `cartridges/` directory, excluded by `.gitignore`. Never commit personal library inventories or generated files; do not overwrite existing output silently.
 - Do not scan entire disks recursively, download game data or write floppies from this helper. The current manifest-based export can include non-game Steam apps; document this limitation.
 - The public `samples/` directory is intended for removal by the maintainer. Automated simulation uses its own fixture in `tests/Simulation/Fixtures/`; keep tests and instructions independent of the public samples and personal exports.

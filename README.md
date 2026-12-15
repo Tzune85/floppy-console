@@ -94,7 +94,15 @@ From the extracted release folder or repository root in PowerShell:
 .\scripts\Export-SteamCartridges.ps1
 ```
 
-The script discovers Steam libraries using the Windows registry and Steam's `libraryfolders.vdf`, including libraries on different fixed drives. You can add a missing Steam library path manually, then select specific libraries or press Enter to use all of them. It reads installed app manifests instead of recursively scanning entire disks.
+The script discovers Steam libraries using the Windows registry and Steam's `libraryfolders.vdf`, including libraries on different fixed drives. You can add a missing Steam library path manually, then select specific libraries or press Enter to use all of them. It reads installed app manifests instead of recursively scanning entire disks. The development exporter parses scoped VDF/ACF objects, including legacy and modern library lists, quoted escapes and nested keys. Malformed manifests are skipped; duplicate AppIDs deterministically use the first valid library in sorted path order.
+
+For noninteractive testing or explicit local libraries, pass `-LibraryPath` and optionally `-OutputRoot` (a local fixed-drive directory):
+
+```powershell
+.\scripts\Export-SteamCartridges.ps1 -LibraryPath @('C:\Program Files (x86)\Steam', 'D:\SteamLibrary') -OutputRoot '.\cartridges'
+```
+
+This mode uses only the supplied libraries and does not discover others.
 
 Each exported app gets a directory such as:
 
@@ -106,7 +114,7 @@ cartridges/
     cartridge.json
 ```
 
-The output is UTF-8 without a BOM and follows the version 1 cartridge format. Duplicate AppIDs in the selected libraries are consolidated and existing output files are not overwritten. The entire `cartridges/` directory is ignored by Git. No games are copied, no network requests are made, and no floppy is written automatically. Copy the desired `cartridge.json` to the root of a floppy yourself.
+The output is UTF-8 without a BOM and follows the version 1 cartridge format. Duplicate AppIDs in the selected libraries are consolidated and existing output files are not overwritten. New manifests are staged and renamed only after the write succeeds. The entire `cartridges/` directory is ignored by Git. No games are copied, no network requests are made, and no floppy is written automatically. Copy the desired `cartridge.json` to the root of a floppy yourself.
 
 The script uses Steam's installed-state flag and checks the installation directory. Steam app manifests can also represent tools, runtimes or dedicated servers; review the exported files before using them. Other launchers are not supported yet. The exporter has been manually verified on Windows across three Steam libraries: 21 manifests generated with no reported errors. A No Man's Sky manifest was also checked in the launcher. Broader edge-case testing remains pending.
 
@@ -207,6 +215,7 @@ dotnet test .\tests\UnitTests
 dotnet run --project .\tests\Simulation
 dotnet run --project .\tests\Simulation -- --window
 dotnet run --project .\tests\Simulation -- --window --english
+powershell -NoProfile -File .\tests\Simulation\Test-SteamExporter.ps1
 ```
 
 Deterministic unit tests also exercise individual monitor polls, injected reader failures and fake launch requests without accessing Steam. The simulation check covers the sample cartridge, a second game, invalid AppIDs, duplicate prompt suppression, ejection/reinsertion and media descriptions. It also reports whether an immediate swap was observed. The window check requires a Windows desktop and exercises the tray, confirmation button, animation, chime playback request and return to the tray in dry run. Do not interact with the application while the automated desktop check is running; manual interaction can change window visibility and invalidate the check. Failure diagnostics include window state, request count, visibility transitions and event log.
@@ -224,7 +233,7 @@ Deterministic unit tests also exercise individual monitor polls, injected reader
 
 ## CI and manual releases
 
-GitHub Actions runs the Windows build, MSTest unit tests, monitor simulation, package smoke check and locked release-tool installation automatically on pushes and pull requests targeting main. CI uses commit-pinned actions and cancels superseded push/PR checks; manual release runs are not canceled. Unit test reports are uploaded as TRX artifacts. The interactive desktop check is run separately on a Windows desktop.
+GitHub Actions runs the Windows build, MSTest unit tests, monitor simulation, isolated Steam exporter fixtures, package smoke check and locked release-tool installation automatically on pushes and pull requests targeting main. CI uses commit-pinned actions and cancels superseded push/PR checks; manual release runs are not canceled. Unit test reports are uploaded as TRX artifacts. The interactive desktop check is run separately on a Windows desktop.
 
 Releases are never triggered automatically by a push or merge. Maintainers can open [Actions → Release](https://github.com/Tzune85/floppy-console/actions/workflows/release.yml), choose **Run workflow**, select `main` and **uncheck `dry_run` to publish**. The workflow re-runs CI first; failed checks block publication.
 
