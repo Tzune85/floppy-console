@@ -144,7 +144,7 @@
                 <Border Grid.Row="1" Background="#19294F" Padding="12,7" BorderThickness="0,1,0,0" BorderBrush="#415982">
                     <DockPanel>
                         <Border DockPanel.Dock="Right" Padding="7,1" Margin="10,0,0,0" x:Name="ModeBox" Background="#B1D9CA">
-                            <TextBlock x:Name="ModeText" FontSize="13" FontWeight="Bold" Foreground="#101736" />
+                            <TextBlock x:Name="ModeText" Text="DRY RUN" FontSize="13" FontWeight="Bold" Foreground="#101736" />
                         </Border>
                         <TextBlock x:Name="SourceLabel" DockPanel.Dock="Left" Margin="0,0,8,0" FontSize="13"
                                    VerticalAlignment="Center" Foreground="{StaticResource Aqua}" />

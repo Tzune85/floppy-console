@@ -58,6 +58,8 @@ internal static class WindowChecks
         var status = (TextBlock)window.FindName("StatusText");
         var progress = (TextBlock)window.FindName("BootProgress");
         var target = (TextBlock)window.FindName("LaunchTargetText");
+        var mode = (Border)window.FindName("ModeBox");
+        var modeText = (TextBlock)window.FindName("ModeText");
         var log = (ListBox)window.FindName("LogList");
         int Requests() => log.Items.Cast<MainWindow.LogEntry>().Count(item => item.Message.Contains("SIMULAZIONE: steam://rungameid/"));
         var visibilityTrace = new List<string>();
@@ -98,6 +100,8 @@ internal static class WindowChecks
             await WaitFor(() => launch.IsEnabled && window.IsVisible, "cartridge prompt");
             if (status.Text != "Cyberpunk 2077" || Requests() != 0) throw new Exception("Unexpected initial prompt.");
             CheckTarget("Steam AppID: 1091500", "steam://rungameid/1091500");
+            if (!mode.IsVisible || modeText.Text != "DRY RUN")
+                throw new Exception("Dry-run mode must be clearly indicated.");
             probe.FailReadiness = true;
             int ReaderErrors() => log.Items.Cast<MainWindow.LogEntry>().Count(item => item.Message == "Simulated reader failure");
             await WaitFor(() => ReaderErrors() == 1, "reader failure with pending offer");

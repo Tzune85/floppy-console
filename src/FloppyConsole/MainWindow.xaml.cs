@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using Forms = System.Windows.Forms;
 
 namespace FloppyConsole;
@@ -41,8 +40,7 @@ public partial class MainWindow : Window
             SourceText.Text = options.Root;
             SourceText.ToolTip = options.Root;
         }
-        ModeText.Text = options.Live ? "AVVIO REALE" : "DRY RUN";
-        if (options.Live) ModeBox.Background = (Brush)FindResource("Amber");
+        ModeBox.Visibility = options.Live ? Visibility.Collapsed : Visibility.Visible;
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Apri", null, (_, _) => Dispatcher.Invoke(ShowWindow));
         menu.Items.Add("Esci", null, (_, _) => Dispatcher.Invoke(ExitApp));

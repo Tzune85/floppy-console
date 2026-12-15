@@ -16,10 +16,10 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 - Explicit launch confirmation, animated progress blocks and a four-note 8-bit launch chime.
 - Red `DISK READ ERROR` and a descending two-note sound for missing, unreadable or invalid manifests, once per observed insertion.
 - Steam launch support, using a validated AppID.
-- Live launching by default for physical drives, with an explicit dry-run option and a simulated drive for development without floppy hardware.
+- Live launching by default for physical drives, with an explicit dry-run option and a simulated drive for development without floppy hardware. The development UI shows a `DRY RUN` badge only when actual launching is disabled; normal live mode has no badge.
 - Physical drive status, including media format/capacity when reported by Windows.
 
-**Experimental:** the Windows desktop workflow, local standalone EXE in folder dry-run mode, single-instance protection and empty USB reader polling/pause have been checked. Reading physical floppy disks and launching Steam games for real still need validation. The current UI is in Italian.
+**Experimental:** the Windows desktop workflow, local standalone EXE in folder dry-run mode, single-instance protection and empty USB reader polling/pause have been checked. The maintainer also successfully launched No Man's Sky through Steam using a simulated cartridge folder in live mode, and confirmed the launcher retained the consumed cartridge state after the game closed. Physical floppy insertion, reading and ejection still need validation. The current UI is in Italian.
 
 The stability, testability and cartridge compatibility changes in the development source are not yet included in the published v0.1.0 package.
 
@@ -196,7 +196,7 @@ Choose either a physical drive or a simulated folder, not both. `--live` and `--
 - Reader errors are deduplicated and do not by themselves prove ejection or cancel an existing offer. A confirmed launch still revalidates the manifest.
 - A pause discards the pending launch offer. After resuming, eject the disk and wait for observed removal before reinserting.
 - The physical status line displays the medium's format and nominal capacity when available. If Windows only exposes filesystem capacity, that value is labeled `VOLUME`.
-- Ejecting a cartridge does not close a running game. Exit the application to stop monitoring completely.
+- Ejecting a cartridge does not close a running game. Closing the game does not rearm the cartridge: eject and reinsert it (or simulate removal) to launch again. Exit the application to stop monitoring completely.
 
 ## Development and testing
 
@@ -236,7 +236,7 @@ For local package testing only (no GitHub publication):
 .\scripts\Publish-Release.ps1 -Version 0.1.0
 ```
 
-The archive is created under `dist/`, which is ignored by Git. Remove the existing versioned staging directory explicitly before rebuilding the same version. CI passed for PR #1 (Windows build, unit tests including nine new regression tests, and monitor integration simulation). The maintainer also passed the local WPF desktop check before the diagnostic-only follow-up commit, built and exercised the standalone EXE in folder dry-run mode, checked duplicate-instance rejection, and confirmed that pausing stops the empty reader's periodic click. CI and the maintainer's Windows desktop dry-run check also passed for PR #2, including safe title rendering, BOM support, AppID preview and stale cartridge rejection. The initial semantic-release preview passed. Version v0.1.0 is published with a downloadable Windows x64 package; validation of the downloaded release asset and physical floppy/live Steam testing remain pending.
+The archive is created under `dist/`, which is ignored by Git. Remove the existing versioned staging directory explicitly before rebuilding the same version. CI passed for PR #1 (Windows build, unit tests including nine new regression tests, and monitor integration simulation). The maintainer also passed the local WPF desktop check before the diagnostic-only follow-up commit, built and exercised the standalone EXE in folder dry-run mode, checked duplicate-instance rejection, and confirmed that pausing stops the empty reader's periodic click. CI and the maintainer's Windows desktop dry-run check also passed for PR #2, including safe title rendering, BOM support, AppID preview and stale cartridge rejection. The initial semantic-release preview passed. Version v0.1.0 is published with a downloadable Windows x64 package; validation of the downloaded release asset and the full physical floppy workflow remain pending. A real Steam launch of No Man's Sky from a simulated cartridge folder succeeded on Windows 11.
 
 ## Roadmap
 
@@ -249,7 +249,8 @@ The archive is created under `dist/`, which is ignored by Git. Remove the existi
 - [ ] Release/CI improvements (P3): assembly version, packaging smoke test and CI hardening.
 - [ ] Maintainability (P4): localization, exporter edge cases, license decision and tooling.
 - [ ] Validate physical media insertion/reading/ejection, unformatted disks and media-change notifications; minimize mechanical polling.
-- [ ] Validate live Steam launching.
+- [x] Validate live Steam launching from a simulated cartridge folder (No Man's Sky, Windows 11).
+- [ ] Validate live launch and ejection with a physical floppy, including keeping a running game open.
 - [x] Verify automated CI and manual semantic-release preview.
 - [ ] Publish and verify the downloadable Windows package.
 - [x] Standalone PowerShell Steam cartridge exporter (initial Windows multi-library test passed).
