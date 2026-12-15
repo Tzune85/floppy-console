@@ -32,6 +32,7 @@ public partial class App : Application
             }
             _instance = mutex;
             MainWindow = new MainWindow(options);
+            new StartupSplash(MainWindow).Show();
         }
         catch (Exception ex)
         {
