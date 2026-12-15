@@ -11,6 +11,12 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // Explicit packaging diagnostics: never create a monitor, tray or launcher.
+        if (e.Args.Length > 0 && e.Args[0] == "--package-check")
+        {
+            Shutdown(e.Args.Length == 2 ? PackageCheck.Run(e.Args[1]) : 2);
+            return;
+        }
         try
         {
             var options = MonitorOptions.Parse(e.Args);

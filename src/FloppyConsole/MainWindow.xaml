@@ -111,7 +111,7 @@
                 <Border Height="2" Margin="0,3" Background="#3A7991" />
                 <Border Height="2" Background="#3A7991" />
             </StackPanel>
-            <TextBlock Grid.Column="2" Text="v0.1" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
+            <TextBlock x:Name="VersionText" Grid.Column="2" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
             <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Margin="0,6,0,0" FontSize="13"
                        Foreground="{StaticResource Muted}" Text="Modern games. Retro rituals." />
         </Grid>
