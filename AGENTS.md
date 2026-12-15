@@ -21,11 +21,11 @@ Floppy Console turns physical 3.5-inch floppy disks into game cartridges for mod
 - Preserve the established DOS-inspired visual identity: navy backgrounds, aqua accents, amber cartridge title, cream pixel-art wordmark, Consolas text and square borders.
 - Display the application assembly version, not a hardcoded UI label. Development builds use the project baseline; packaging overrides it with the semantic-release version.
 - Keep the custom dark title bar, application/tray icon, tagline and keyboard shortcut footer. Preserve window dragging, resizing, maximize/restore, keyboard access and DPI behavior.
-- Start in the notification area; show the launch prompt on a valid insertion. Respect Windows focus restrictions. Closing the window hides it; F10 exits.
+- Start in the notification area; show the launch prompt on a valid insertion. Respect Windows focus restrictions. Closing the window hides it; F10 exits. Windows session ending uses the same idempotent cancellation/tray cleanup without waiting for native I/O; never block logoff or terminate games.
 - Enter confirms launch, F2 pauses/resumes monitoring. Preserve explicit confirmation, short block animation, launch chime and distinct disk-error feedback.
 - Show the `DRY RUN` badge only when real launching is disabled. Normal live mode has no badge; do not make a status label look like a clickable control.
 - Avoid cosmetic effects that compromise readability or responsiveness. Keep artwork crisp. Preserve the existing visual hierarchy instead of duplicating the wordmark in the title bar.
-- The current UI is Italian; English/Italian localization is planned. Keep new user-visible strings amenable to localization.
+- The launcher supports Italian (default) and English with `--language it|en`; choose the culture once before creating windows/workers. Keep app-owned UI and error strings in both `UiStrings.resx` and `UiStrings.en.resx`. DOS technical labels, the brand and manifest values remain language-neutral. Persistent language selection belongs to future settings.
 
 ## Cartridge contract and safety
 
@@ -53,6 +53,8 @@ dotnet build .\src\FloppyConsole
 dotnet test .\tests\UnitTests
 dotnet run --project .\tests\Simulation
 dotnet run --project .\tests\Simulation -- --window
+dotnet run --project .\tests\Simulation -- --window --english
+powershell -NoProfile -File .\tests\Simulation\Test-SteamExporter.ps1
 ```
 
 - Run the build and simulation checks before and after relevant changes. The window check requires a Windows desktop; do not interact with the window while the automated check runs. Use its failure diagnostics to distinguish visibility problems from launch-count failures.
@@ -61,11 +63,17 @@ dotnet run --project .\tests\Simulation -- --window
 - Report exactly what was run and what passed or failed. Do not claim physical compatibility, real launch success or audible playback from simulation alone.
 - Keep README.md synchronized with actual behavior, commands, limitations and roadmap.
 
+## Licensing and funding
+
+- Project-owned code is licensed under GNU GPL version 3 only; retain copyright and license notices and respect third-party licenses. Do not silently relicense code or third-party components.
+- Every GPL-licensed binary package must include the exact project LICENSE. Keep corresponding source code and build scripts available without charge via the matching release tag; check applicable third-party notices for self-contained runtime components before publication.
+- Funding is voluntary: GitHub Sponsor via `.github/FUNDING.yml` and the README link to https://buymeacoffee.com/tzune85. A discreet About link may be added when that UI exists; no paid features, advertising, telemetry, or donation prompts.
+
 ## CI and release policy
 
-- CI runs automatically for pushes and pull requests targeting main on a Windows runner: build, MSTest unit tests, monitor simulation, package smoke check, locked release-tool installation and TRX report. Pin actions to verified commit SHAs; use the stable .NET 10 SDK policy in `global.json` and Node.js 24. Superseded push/PR CI may be canceled, manual release CI must not be canceled. Unit test dependencies are allowed only in the test project. The WPF desktop check remains a separate local test.
+- CI runs automatically for pushes and pull requests targeting main on a Windows runner: build, MSTest unit tests, monitor simulation, isolated Steam exporter fixtures on Windows PowerShell 5.1, package smoke check, locked release-tool installation and TRX report. Pin actions to verified commit SHAs; use the stable .NET 10 SDK policy in `global.json` and Node.js 24. Superseded push/PR CI may be canceled, manual release CI must not be canceled. Unit test dependencies are allowed only in the test project. The WPF desktop check remains a separate local test.
 - **Never publish releases automatically on push, pull request or tag.** Only the maintainer may initiate the Release workflow manually on main using workflow_dispatch. The workflow defaults to a semantic-release dry run; disable dry_run deliberately to publish.
-- Re-run CI before releasing. A failed test or packaging failure must block publication. CI packages a disposable version `0.0.1`; the semantic-release prepare hook separately packages the calculated release version. Both verify the extracted ZIP and run the self-contained EXE with `--package-check <version>`, with no monitoring, UI, sound playback or Steam requests. Preserve that explicit diagnostic mode and keep ordinary startup defaults unchanged. Use full Git history and tags to calculate the next version.
+- Re-run CI before releasing. A failed test or packaging failure must block publication. CI packages a disposable version `0.0.1`; the semantic-release prepare hook separately packages the calculated release version. Both verify the extracted ZIP and run the self-contained EXE with `--package-check <version>`, including both language resources, with no monitoring, UI, sound playback or Steam requests. Preserve that explicit diagnostic mode and keep ordinary startup defaults unchanged. Use full Git history and tags to calculate the next version.
 - Follow Conventional Commits: feat for functionality, fix for bug fixes, BREAKING CHANGE for breaking changes, docs/test/ci/chore for non-release changes.
 - The published EXE must start in live physical-drive mode without command-line arguments. Dry-run application tests and the semantic-release dry_run input are separate concepts. Do not change runtime defaults based on build configuration.
 - semantic-release handles version selection, tags and GitHub release notes; no npm package is published. Pin semantic-release and commit its npm lockfile; install with `npm ci` rather than `npx` fetching dependencies on every release. Do not fabricate a lockfile; regenerate using npm when changing the tooling. Use `npm run release:check` to assert declared, locked and installed versions agree. Use `npm run release:preview` (with the dry-run flag embedded in the script), never forward the publication safety flag through PowerShell. The prepare hook builds a self-contained win-x64 package with the calculated version and the exporter script.
@@ -84,8 +92,9 @@ Use this backlog to retain the product discussions across coding sessions. The e
 - [ ] Investigate whether the reader/driver reports actual insertion and ejection via `WM_DEVICECHANGE` or another media-change notification before replacing polling. Test with physical media, measure click/LED behavior and record the exact reader model; retain a conservative fallback. Consider a configurable poll interval in settings if notifications are unreliable.
 - [x] P2 compatibility (PR #2): UTF-8 BOM with size limit preserved, safe title display and AppID preview implemented with regression tests. Windows CI and maintainer's local WPF dry-run check passed, including stale cartridge rejection. Optional media description failure handling was already implemented in P0/P1. Physical media validation remains pending.
 - [x] P3 release/CI (PR #3): assembly-derived displayed version, extracted-package smoke check, verified action SHA pins, stable SDK policy, CI concurrency and npm lockfile implemented. Maintainer passed local desktop simulation, package smoke check (0.0.1), npm ci and explicit release-tool version check. CI passed at 55a28b6.
-- [ ] Validate the updated manual release preview on main after merging P3, keeping dry_run enabled. No publication until explicitly requested by the maintainer.
-- [ ] P4 maintainability: English/Italian resources, exporter edge cases, license decision, Windows session-ending behavior and tooling as appropriate.
+- [x] Updated manual release preview on main passed (run 49616518087, semantic-release 25.0.9 predicted 0.1.1; tag and publication skipped). Node 20 action-runtime and punycode deprecation warnings are non-blocking; review later. No publication until explicitly requested by the maintainer.
+- [x] P4 maintainability (PR #4): IT/EN resource localization, Windows session-ending cleanup, exporter edge cases and `.editorconfig`. CI passed at 2dbc4b6 (run 49632699604), including the exact GPL LICENSE package check. Maintainer passed local Italian and English WPF simulations, PowerShell exporter fixtures, real discovery across C:, D: and E: (21 manifests, zero failures), and standalone launcher logoff/login with the app in the tray: session ended promptly and the app was closed after login. Logoff during active native I/O or launch remains untested.
+- [x] Maintainer selected GNU GPL v3.0 (GPL-3.0-only); add verbatim LICENSE and optional Buy Me a Coffee funding at https://buymeacoffee.com/tzune85.
 
 - [ ] Test insertion, ejection, reinsertion and swaps using the actual USB floppy reader. Test valid cartridges, blank disks, unreadable disks and malformed manifests.
 - [ ] Complete motor/LED and readiness checks with real media, including blank/unformatted disks. Do not assume the empty-reader click identifies a specific mechanical part or proves media compatibility.
@@ -100,7 +109,7 @@ Physical tests require the maintainer's hardware. Do not block hardware-independ
 ### Standalone cartridge generator — bridge to Cartridge Manager
 
 - The interactive PowerShell helper `scripts/Export-SteamCartridges.ps1` exports version 1 manifests from local Steam libraries. It detects Steam's registered libraries and allows manual paths and library selection, including across multiple fixed drives.
-- [ ] Validate the helper on Windows PowerShell with Steam installed on multiple drives, duplicate AppIDs, Unicode titles, invalid manifests, existing exports and no installed games. Verify output is UTF-8 without BOM and readable by the launcher.
+- [x] Improved helper validated on Windows PowerShell: isolated fixtures passed in CI and locally for scoped VDF, escaped/Unicode titles, duplicate AppIDs, invalid/uninstalled manifests, existing exports and empty libraries. Maintainer repeated discovery on three real Steam libraries with 21 manifests created and zero failures. Output remains UTF-8 without BOM. Explicit `-LibraryPath` bypasses discovery; output must stay on a local fixed drive and must not traverse existing directory reparse points (junctions/symlinks). Preserve no-overwrite semantics and stage new files before renaming.
 - Keep generated personal game manifests under the root `cartridges/` directory, excluded by `.gitignore`. Never commit personal library inventories or generated files; do not overwrite existing output silently.
 - Do not scan entire disks recursively, download game data or write floppies from this helper. The current manifest-based export can include non-game Steam apps; document this limitation.
 - The public `samples/` directory is intended for removal by the maintainer. Automated simulation uses its own fixture in `tests/Simulation/Fixtures/`; keep tests and instructions independent of the public samples and personal exports.
@@ -124,7 +133,7 @@ Acceptance: a user can select an installed Steam game, create its cartridge, ver
 - [ ] Allow users to select the reader/drive letter and retain their choice. Preserve command-line options and dry-run testing.
 - [ ] Add opt-in startup with Windows and background/tray behavior settings; no unsolicited startup registration.
 - [ ] Provide sound and animation settings (enable/disable), retaining the existing 8-bit feedback by default.
-- [ ] Add English and Italian localization, including settings, prompts, errors, tray menus and keyboard shortcut labels.
+- [ ] Persist language selection in settings and localize future manager/settings UI. The current launcher uses IT/EN resources for prompts, app-owned errors, tray menus and keyboard labels; validate both local desktop modes.
 - [ ] Add a visual drive-status LED reflecting real reading activity and a subtle blinking cursor after the latest event. Avoid misleading activity indicators.
 - [ ] Consider optional fullscreen mode (F11), gamepad-friendly navigation and Steam Big Picture integration. Preserve normal window and keyboard behavior.
 

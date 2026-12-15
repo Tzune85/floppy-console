@@ -24,7 +24,8 @@ if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Published execut
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Export-SteamCartridges.ps1') -Destination (Join-Path $stage 'scripts')
 Copy-Item -LiteralPath (Join-Path $root 'README.md') -Destination $stage
 $license = Join-Path $root 'LICENSE'
-if (Test-Path -LiteralPath $license -PathType Leaf) { Copy-Item -LiteralPath $license -Destination $stage }
+if (-not (Test-Path -LiteralPath $license -PathType Leaf)) { throw 'Required project LICENSE not found.' }
+Copy-Item -LiteralPath $license -Destination $stage
 
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive -Force
 
@@ -33,13 +34,13 @@ $extract = Join-Path ([IO.Path]::GetTempPath()) ("floppy-package-check-" + [Guid
 try {
     Expand-Archive -LiteralPath $archive -DestinationPath $extract
     $extractedExe = Join-Path $extract 'FloppyConsole.exe'
-    foreach ($relative in @('FloppyConsole.exe', 'README.md', 'scripts/Export-SteamCartridges.ps1')) {
+    foreach ($relative in @('FloppyConsole.exe', 'README.md', 'LICENSE', 'scripts/Export-SteamCartridges.ps1')) {
         if (-not (Test-Path -LiteralPath (Join-Path $extract $relative) -PathType Leaf)) {
             throw "Release archive missing required file: $relative"
         }
     }
-    if ((Test-Path -LiteralPath $license -PathType Leaf) -and -not (Test-Path -LiteralPath (Join-Path $extract 'LICENSE') -PathType Leaf)) {
-        throw 'Release archive missing LICENSE.'
+    if ((Get-FileHash -LiteralPath $license -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath (Join-Path $extract 'LICENSE') -Algorithm SHA256).Hash) {
+        throw 'Release archive LICENSE differs from the project license.'
     }
 
     $process = Start-Process -FilePath $extractedExe -ArgumentList @('--package-check', $Version) -WorkingDirectory $extract -PassThru

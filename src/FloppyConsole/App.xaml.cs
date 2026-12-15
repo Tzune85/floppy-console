@@ -20,11 +20,12 @@ public partial class App : Application
         try
         {
             var options = MonitorOptions.Parse(e.Args);
+            UiText.Select(options.Language);
             var mutex = new Mutex(true, @"Local\FloppyConsole", out bool firstInstance);
             if (!firstInstance)
             {
                 mutex.Dispose();
-                MessageBox.Show("Floppy Console è già in esecuzione. Chiudi l'istanza dalla tray prima di avviarne un'altra.",
+                MessageBox.Show(UiText.Get("AlreadyRunning"),
                     "Floppy Console", MessageBoxButton.OK, MessageBoxImage.Information);
                 Shutdown();
                 return;
@@ -39,8 +40,16 @@ public partial class App : Application
         }
     }
 
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        base.OnSessionEnding(e);
+        // Respect cancellation by any session-ending event handler.
+        if (!e.Cancel && MainWindow is MainWindow window) window.PrepareExit();
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
+        if (MainWindow is MainWindow window) window.PrepareExit();
         if (_instance is not null)
         {
             _instance.ReleaseMutex();

@@ -42,7 +42,7 @@ internal sealed class DriveAccess(IDriveProbe probe, TimeSpan? timeout = null)
     {
         long started = Stopwatch.GetTimestamp();
         if (!await _gate.WaitAsync(_timeout, token).ConfigureAwait(false))
-            throw new TimeoutException("Il lettore è ancora occupato da una precedente operazione.");
+            throw new TimeoutException(UiText.Get("ReaderBusy"));
 
         // Do not pass the token to Task.Run: even a canceled queued task must release the gate.
         var worker = Task.Run(() =>
@@ -51,7 +51,7 @@ internal sealed class DriveAccess(IDriveProbe probe, TimeSpan? timeout = null)
             {
                 token.ThrowIfCancellationRequested();
                 if (Stopwatch.GetElapsedTime(started) >= _timeout)
-                    throw new TimeoutException("Tempo massimo di attesa del lettore superato.");
+                    throw new TimeoutException(UiText.Get("ReaderTimeout"));
                 return operation();
             }
             finally { _gate.Release(); }
@@ -68,7 +68,7 @@ internal sealed class DriveAccess(IDriveProbe probe, TimeSpan? timeout = null)
         }
         catch (TimeoutException ex)
         {
-            throw new TimeoutException("Tempo massimo di attesa del lettore superato.", ex);
+            throw new TimeoutException(UiText.Get("ReaderTimeout"), ex);
         }
     }
 }

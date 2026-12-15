@@ -31,6 +31,9 @@ jobs:
         run: dotnet test tests/UnitTests/UnitTests.csproj -c Release --logger "trx;LogFileName=unit-tests.trx" --results-directory TestResults
       - name: Monitor integration tests
         run: dotnet run --project tests/Simulation/Simulation.csproj -c Release
+      - name: Steam exporter fixtures (Windows PowerShell 5.1)
+        shell: powershell
+        run: ./tests/Simulation/Test-SteamExporter.ps1
       - name: Package smoke test (no publication)
         run: ./scripts/Publish-Release.ps1 -Version 0.0.1
       - name: Upload unit test report

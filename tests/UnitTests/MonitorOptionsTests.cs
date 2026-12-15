@@ -17,6 +17,28 @@ public class MonitorOptionsTests
         Assert.IsTrue(options.Live);
     }
 
+    [DataTestMethod]
+    [DataRow("it")]
+    [DataRow("en")]
+    public void LanguageDoesNotChangeLaunchDefaults(string language)
+    {
+        var physical = MonitorOptions.Parse(["--language", language]);
+        Assert.AreEqual(language, physical.Language);
+        Assert.IsTrue(physical.Live);
+        var folder = MonitorOptions.Parse(["--test-folder", "test-drive", "--language", language]);
+        Assert.AreEqual(language, folder.Language);
+        Assert.IsFalse(folder.Live);
+    }
+
+    [TestMethod]
+    public void InvalidOrRepeatedLanguageIsRejected()
+    {
+        Assert.AreEqual("it", MonitorOptions.Parse([]).Language);
+        Assert.ThrowsException<ArgumentException>(() => MonitorOptions.Parse(["--language", "fr"]));
+        Assert.ThrowsException<ArgumentException>(() => MonitorOptions.Parse(["--language"]));
+        Assert.ThrowsException<ArgumentException>(() => MonitorOptions.Parse(["--language", "en", "--language", "it"]));
+    }
+
     [TestMethod]
     public void ExplicitDriveAndLiveModeAreAccepted()
     {

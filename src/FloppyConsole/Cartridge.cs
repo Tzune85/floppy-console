@@ -18,17 +18,17 @@ internal sealed record Cartridge(
         var path = Path.Combine(root, "cartridge.json");
         using var stream = File.OpenRead(path);
         const int maxSize = 4096;
-        if (stream.Length > maxSize) throw new InvalidDataException("Manifest troppo grande.");
+        if (stream.Length > maxSize) throw new InvalidDataException(UiText.Get("ManifestTooLarge"));
         var bytes = new byte[maxSize + 1];
         int count = stream.ReadAtLeast(bytes, bytes.Length, throwOnEndOfStream: false);
-        if (count > maxSize) throw new InvalidDataException("Manifest troppo grande.");
+        if (count > maxSize) throw new InvalidDataException(UiText.Get("ManifestTooLarge"));
         // Accept an optional UTF-8 BOM, while counting it toward the on-disk limit.
         int offset = count >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
         var result = JsonSerializer.Deserialize<Cartridge>(bytes.AsSpan(offset, count - offset));
         if (result is null || result.Version != 1 || string.IsNullOrWhiteSpace(result.Title) ||
             result.Title.Length > 100 || !string.Equals(result.Platform, "steam", StringComparison.OrdinalIgnoreCase) ||
             result.AppId == 0)
-            throw new InvalidDataException("Manifest non valido: richiesti version 1, title, platform steam e appId positivo.");
+            throw new InvalidDataException(UiText.Get("InvalidManifest"));
         return result;
     }
 
@@ -56,7 +56,7 @@ internal sealed record Cartridge(
                 separator = false;
                 text.Append(rune.ToString());
             }
-            return text.Length == 0 ? "Titolo non disponibile" : text.ToString();
+            return text.Length == 0 ? UiText.Get("TitleUnavailable") : text.ToString();
         }
     }
 

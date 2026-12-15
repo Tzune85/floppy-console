@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:FloppyConsole">
     <!-- Glyphs share a 12 by 12 grid. Keep the title-bar hit targets larger than the artwork. -->
     <Geometry x:Key="MinimizeGlyph">M0,8 H12 V10 H0 Z</Geometry>
     <Geometry x:Key="MaximizeGlyph">F0 M0,0 H12 V12 H0 Z M2,3 H10 V10 H2 Z</Geometry>
@@ -41,11 +42,11 @@
     </Style>
     <Style x:Key="MaximizeRestoreButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
         <Setter Property="Content" Value="{StaticResource MaximizeGlyph}" />
-        <Setter Property="ToolTip" Value="Massimizza" />
+        <Setter Property="ToolTip" Value="{x:Static local:UiText.Maximize}" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
                 <Setter Property="Content" Value="{StaticResource RestoreGlyph}" />
-                <Setter Property="ToolTip" Value="Ripristina" />
+                <Setter Property="ToolTip" Value="{x:Static local:UiText.Restore}" />
             </DataTrigger>
         </Style.Triggers>
     </Style>

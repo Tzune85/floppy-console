@@ -9,7 +9,7 @@ using FloppyConsole;
 
 if (args.Contains("--window"))
 {
-    WindowChecks.Run();
+    WindowChecks.Run(args.Contains("--english"));
     return;
 }
 

@@ -35,7 +35,7 @@ public partial class MainWindow : Window
         _launchService = new LaunchService(access, launcher ?? new SteamLauncher(), options);
         _chime = new SoundPlayer(typeof(MainWindow).Assembly.GetManifestResourceStream("FloppyConsole.Launch.wav")!);
         _diskErrorSound = new SoundPlayer(typeof(MainWindow).Assembly.GetManifestResourceStream("FloppyConsole.DiskError.wav")!);
-        SourceLabel.Text = options.IsSimulation ? "CARTELLA" : "DRIVE " + options.Root.TrimEnd('\\');
+        SourceLabel.Text = options.IsSimulation ? UiText.Get("Folder") : "DRIVE " + options.Root.TrimEnd('\\');
         if (options.IsSimulation)
         {
             SourceText.Text = options.Root;
@@ -43,8 +43,8 @@ public partial class MainWindow : Window
         }
         ModeBox.Visibility = options.Live ? Visibility.Collapsed : Visibility.Visible;
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Apri", null, (_, _) => Dispatcher.Invoke(ShowWindow));
-        menu.Items.Add("Esci", null, (_, _) => Dispatcher.Invoke(ExitApp));
+        menu.Items.Add(UiText.Get("Open"), null, (_, _) => Dispatcher.Invoke(ShowWindow));
+        menu.Items.Add(UiText.Get("Exit"), null, (_, _) => Dispatcher.Invoke(ExitApp));
         var iconUri = new Uri("/FloppyConsole;component/Assets/floppy-console.ico", UriKind.Relative);
         using var iconStream = Application.GetResourceStream(iconUri).Stream;
         _trayIcon = new System.Drawing.Icon(iconStream, Forms.SystemInformation.SmallIconSize);
@@ -64,9 +64,9 @@ public partial class MainWindow : Window
     {
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
-        ToggleButton.Content = "Pausa";
+        ToggleButton.Content = UiText.Get("Pause");
         SetDriveStatus(_monitor.Handled ? "REINSERT" : "WAITING");
-        Report(_monitor.Handled ? "Espelli e reinserisci il floppy" : "MONITOR ATTIVO", "Monitoraggio avviato.");
+        Report(_monitor.Handled ? UiText.Get("Reinsert") : UiText.Get("MonitorActive"), UiText.Get("MonitorStarted"));
         _worker = Task.Run(() => _monitor.RunAsync(token, update => Receive(update, token)), token);
     }
 
@@ -142,7 +142,7 @@ public partial class MainWindow : Window
     private void PlaySound(SoundPlayer sound)
     {
         try { sound.Play(); }
-        catch (Exception ex) { Log("Audio non disponibile: " + ex.Message); }
+        catch (Exception ex) { Log(UiText.Get("AudioUnavailable") + ex.Message); }
     }
 
     private async void Launch_Click(object sender, RoutedEventArgs e)
@@ -159,14 +159,14 @@ public partial class MainWindow : Window
             const int blocks = 10;
             for (int step = 0; step < blocks; step++)
             {
-                BootProgress.Text = "AVVIO  " + new string('█', step + 1) + new string('░', blocks - step - 1);
+                BootProgress.Text = UiText.Get("Boot") + new string('█', step + 1) + new string('░', blocks - step - 1);
                 await Task.Delay(90, token);
             }
             // A swap between polls must not launch from a stale prompt.
             await _launchService.RequestAsync(cartridge, token);
             // Dispatch succeeded, even if an ejection or pause canceled the token afterward.
             if (_exiting) return;
-            var message = (_options.Live ? "Richiesta di avvio: " : "SIMULAZIONE: ") + cartridge.LaunchUri;
+            var message = (_options.Live ? UiText.Get("LaunchRequest") : UiText.Get("Simulation")) + cartridge.LaunchUri;
             if (!token.IsCancellationRequested && _pending is null)
                 Report(cartridge.DisplayTitle, message);
             else
@@ -179,9 +179,9 @@ public partial class MainWindow : Window
         {
             if (!_exiting)
             {
-                var message = ex.Message + " — espelli e reinserisci per riprovare.";
+                var message = ex.Message + UiText.Get("RetryLaunch");
                 if (token.IsCancellationRequested || _pending is not null) Log(message);
-                else Report("AVVIO NON RIUSCITO", message);
+                else Report(UiText.Get("LaunchFailed"), message);
             }
         }
         finally
@@ -225,10 +225,13 @@ public partial class MainWindow : Window
             cts.Dispose();
             _cts = null;
             _worker = null;
-            ToggleButton.Content = "Riprendi";
-            ToggleButton.IsEnabled = true;
-            SetDriveStatus("PAUSED");
-            Report("PAUSA", "Monitoraggio sospeso.");
+            if (!_exiting)
+            {
+                ToggleButton.Content = UiText.Get("Resume");
+                ToggleButton.IsEnabled = true;
+                SetDriveStatus("PAUSED");
+                Report(UiText.Get("Paused"), UiText.Get("MonitorStopped"));
+            }
         }
     }
 
@@ -250,6 +253,13 @@ public partial class MainWindow : Window
     private void Exit_Click(object sender, RoutedEventArgs e) => ExitApp();
     private void ExitApp()
     {
+        PrepareExit();
+        Application.Current.Shutdown();
+    }
+
+    // Also called for Windows logoff/shutdown. Do not wait for native I/O.
+    internal void PrepareExit()
+    {
         if (_exiting) return;
         _exiting = true;
         _cts?.Cancel();
@@ -260,7 +270,6 @@ public partial class MainWindow : Window
         _tray.ContextMenuStrip?.Dispose();
         _tray.Dispose();
         _trayIcon.Dispose();
-        Application.Current.Shutdown();
     }
     protected override void OnClosing(CancelEventArgs e)
     {

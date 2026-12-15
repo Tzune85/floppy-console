@@ -1,15 +1,17 @@
 using System;
 using System.IO;
+using System.Globalization;
 
 namespace FloppyConsole;
 
-internal sealed record MonitorOptions(string Root, bool IsSimulation, bool Live)
+internal sealed record MonitorOptions(string Root, bool IsSimulation, bool Live, string Language = "it")
 {
     public static MonitorOptions Parse(string[] args)
     {
         string root = @"A:\";
         bool simulation = false, sourceSpecified = false;
         bool? live = null;
+        string? language = null;
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -22,9 +24,15 @@ internal sealed record MonitorOptions(string Root, bool IsSimulation, bool Live)
                 case "--drive" when i + 1 < args.Length && !sourceSpecified:
                     var value = args[++i].TrimEnd('\\', ':');
                     if (value.Length != 1 || !char.IsAsciiLetter(value[0]))
-                        throw new ArgumentException("Specificare una lettera di unità, per esempio A:.");
+                        throw new ArgumentException(UiText.Get("DriveLetter", CultureInfo.GetCultureInfo(language ?? "it")));
                     root = char.ToUpperInvariant(value[0]) + @":\";
                     sourceSpecified = true;
+                    break;
+                case "--language" when language is null && i + 1 < args.Length:
+                    var candidate = args[++i].ToLowerInvariant();
+                    if (candidate is not ("it" or "en"))
+                        throw new ArgumentException(UiText.Get("Arguments", CultureInfo.GetCultureInfo("it")));
+                    language = candidate;
                     break;
                 case "--live" when live != false:
                     live = true;
@@ -33,10 +41,10 @@ internal sealed record MonitorOptions(string Root, bool IsSimulation, bool Live)
                     live = false;
                     break;
                 default:
-                    throw new ArgumentException("Argomenti: [--drive A: | --test-folder percorso] [--live | --dry-run]");
+                    throw new ArgumentException(UiText.Get("Arguments", CultureInfo.GetCultureInfo(language ?? "it")));
             }
         }
         // Physical use is live by default; a test folder stays dry unless explicitly enabled.
-        return new(root, simulation, live ?? !simulation);
+        return new(root, simulation, live ?? !simulation, language ?? "it");
     }
 }

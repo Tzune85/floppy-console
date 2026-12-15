@@ -16,6 +16,10 @@ internal static class PackageCheck
 
         try
         {
+            // The English satellite must survive single-file packaging.
+            if (UiText.Get("Launch", System.Globalization.CultureInfo.GetCultureInfo("it")) != "Avvia" ||
+                UiText.Get("Launch", System.Globalization.CultureInfo.GetCultureInfo("en")) != "Launch")
+                return 4;
             using var iconStream = Application.GetResourceStream(
                 new Uri("/FloppyConsole;component/Assets/floppy-console.ico", UriKind.Relative))?.Stream;
             if (iconStream is null) return 4;

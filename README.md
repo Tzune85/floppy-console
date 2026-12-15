@@ -2,7 +2,7 @@
 
 **Modern games. Retro rituals.**
 
-[![CI](https://github.com/Tzune85/floppy-console/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Tzune85/floppy-console/actions/workflows/ci.yml) · [Downloads and releases](https://github.com/Tzune85/floppy-console/releases)
+[![CI](https://github.com/Tzune85/floppy-console/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Tzune85/floppy-console/actions/workflows/ci.yml) · [Downloads and releases](https://github.com/Tzune85/floppy-console/releases) · [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE) · [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/tzune85)
 
 Turn physical 3.5-inch floppy disks into game cartridges for modern PC gaming. Insert a disk, confirm the launch in a DOS-inspired interface, and let Steam start the game.
 
@@ -19,9 +19,9 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 - Live launching by default for physical drives, with an explicit dry-run option and a simulated drive for development without floppy hardware. The development UI shows a `DRY RUN` badge only when actual launching is disabled; normal live mode has no badge.
 - Physical drive status, including media format/capacity when reported by Windows.
 
-**Experimental:** the Windows desktop workflow, local standalone EXE in folder dry-run mode, single-instance protection and empty USB reader polling/pause have been checked. The maintainer also successfully launched No Man's Sky through Steam using a simulated cartridge folder in live mode, and confirmed the launcher retained the consumed cartridge state after the game closed. Physical floppy insertion, reading and ejection still need validation. The current UI is in Italian.
+**Experimental:** the Windows desktop workflow, local standalone EXE in folder dry-run mode, single-instance protection and empty USB reader polling/pause have been checked. The maintainer also successfully launched No Man's Sky through Steam using a simulated cartridge folder in live mode, and confirmed the launcher retained the consumed cartridge state after the game closed. Physical floppy insertion, reading and ejection still need validation. The development launcher supports Italian (default) and English via `--language en` or `--language it`. Technical DOS-style labels such as `DRY RUN`, `DISK READ ERROR` and `Steam AppID` remain shared. Windows/.NET exception details may follow the system language.
 
-The stability, testability and cartridge compatibility changes in the development source are not yet included in the published v0.1.0 package.
+The stability, compatibility, release hardening and maintainability changes in the development source are not yet included in the published v0.1.0 package.
 
 ## Download and run
 
@@ -94,7 +94,15 @@ From the extracted release folder or repository root in PowerShell:
 .\scripts\Export-SteamCartridges.ps1
 ```
 
-The script discovers Steam libraries using the Windows registry and Steam's `libraryfolders.vdf`, including libraries on different fixed drives. You can add a missing Steam library path manually, then select specific libraries or press Enter to use all of them. It reads installed app manifests instead of recursively scanning entire disks.
+The script discovers Steam libraries using the Windows registry and Steam's `libraryfolders.vdf`, including libraries on different fixed drives. You can add a missing Steam library path manually, then select specific libraries or press Enter to use all of them. It reads installed app manifests instead of recursively scanning entire disks. The development exporter parses scoped VDF/ACF objects, including legacy and modern library lists, quoted escapes and nested keys. Malformed manifests are skipped; duplicate AppIDs deterministically use the first valid library in sorted path order.
+
+For noninteractive testing or explicit local libraries, pass `-LibraryPath` and optionally `-OutputRoot` (a local fixed-drive directory without directory junctions/symlinks):
+
+```powershell
+.\scripts\Export-SteamCartridges.ps1 -LibraryPath @('C:\Program Files (x86)\Steam', 'D:\SteamLibrary') -OutputRoot '.\cartridges'
+```
+
+This mode uses only the supplied libraries and does not discover others.
 
 Each exported app gets a directory such as:
 
@@ -106,9 +114,9 @@ cartridges/
     cartridge.json
 ```
 
-The output is UTF-8 without a BOM and follows the version 1 cartridge format. Duplicate AppIDs in the selected libraries are consolidated and existing output files are not overwritten. The entire `cartridges/` directory is ignored by Git. No games are copied, no network requests are made, and no floppy is written automatically. Copy the desired `cartridge.json` to the root of a floppy yourself.
+The output is UTF-8 without a BOM and follows the version 1 cartridge format. Duplicate AppIDs in the selected libraries are consolidated and existing output files are not overwritten. New manifests are staged and renamed only after the write succeeds. The entire `cartridges/` directory is ignored by Git. No games are copied, no network requests are made, and no floppy is written automatically. Copy the desired `cartridge.json` to the root of a floppy yourself.
 
-The script uses Steam's installed-state flag and checks the installation directory. Steam app manifests can also represent tools, runtimes or dedicated servers; review the exported files before using them. Other launchers are not supported yet. The exporter has been manually verified on Windows across three Steam libraries: 21 manifests generated with no reported errors. A No Man's Sky manifest was also checked in the launcher. Broader edge-case testing remains pending.
+The script uses Steam's installed-state flag and checks the installation directory. Steam app manifests can also represent tools, runtimes or dedicated servers; review the exported files before using them. Other launchers are not supported yet. The exporter has been manually verified on Windows across three Steam libraries: 21 manifests generated with no reported errors. A No Man's Sky manifest was also checked in the launcher. P4 exporter regression fixtures passed in CI and locally, and the maintainer repeated real discovery across three Steam libraries with 21 manifests created and zero failures.
 
 ## Try it without a floppy drive
 
@@ -172,6 +180,7 @@ Replace `A:` with the actual drive letter if needed. Only drives classified as r
 | `--test-folder <path>` | Simulate media insertion/ejection using a folder (dry run by default) |
 | `--live` | Explicitly enable actual Steam launch requests after confirmation |
 | `--dry-run` | Log the request without actually launching Steam |
+| `--language it` / `--language en` | Select Italian (default) or English for this process |
 
 Choose either a physical drive or a simulated folder, not both. `--live` and `--dry-run` are mutually exclusive. Automated tests explicitly use dry run. The release executable uses the same runtime options as development builds; no separate build mode is needed. The launch animation represents preparation of the request, not the game's actual loading progress. Steam handles game startup.
 
@@ -205,6 +214,8 @@ dotnet build .\src\FloppyConsole
 dotnet test .\tests\UnitTests
 dotnet run --project .\tests\Simulation
 dotnet run --project .\tests\Simulation -- --window
+dotnet run --project .\tests\Simulation -- --window --english
+powershell -NoProfile -File .\tests\Simulation\Test-SteamExporter.ps1
 ```
 
 Deterministic unit tests also exercise individual monitor polls, injected reader failures and fake launch requests without accessing Steam. The simulation check covers the sample cartridge, a second game, invalid AppIDs, duplicate prompt suppression, ejection/reinsertion and media descriptions. It also reports whether an immediate swap was observed. The window check requires a Windows desktop and exercises the tray, confirmation button, animation, chime playback request and return to the tray in dry run. Do not interact with the application while the automated desktop check is running; manual interaction can change window visibility and invalidate the check. Failure diagnostics include window state, request count, visibility transitions and event log.
@@ -222,7 +233,7 @@ Deterministic unit tests also exercise individual monitor polls, injected reader
 
 ## CI and manual releases
 
-GitHub Actions runs the Windows build, MSTest unit tests, monitor simulation, package smoke check and locked release-tool installation automatically on pushes and pull requests targeting main. CI uses commit-pinned actions and cancels superseded push/PR checks; manual release runs are not canceled. Unit test reports are uploaded as TRX artifacts. The interactive desktop check is run separately on a Windows desktop.
+GitHub Actions runs the Windows build, MSTest unit tests, monitor simulation, isolated Steam exporter fixtures, package smoke check and locked release-tool installation automatically on pushes and pull requests targeting main. CI uses commit-pinned actions and cancels superseded push/PR checks; manual release runs are not canceled. Unit test reports are uploaded as TRX artifacts. The interactive desktop check is run separately on a Windows desktop.
 
 Releases are never triggered automatically by a push or merge. Maintainers can open [Actions → Release](https://github.com/Tzune85/floppy-console/actions/workflows/release.yml), choose **Run workflow**, select `main` and **uncheck `dry_run` to publish**. The workflow re-runs CI first; failed checks block publication.
 
@@ -236,7 +247,7 @@ For local package testing only (no GitHub publication):
 .\scripts\Publish-Release.ps1 -Version 0.1.0
 ```
 
-The archive is created under `dist/`, which is ignored by Git. The script extracts the ZIP to a temporary directory, verifies the required files and executes the extracted EXE with `--package-check <version>` to check the assembly version, WPF icon and embedded audio resources. The check never monitors a drive, plays audio or launches Steam. A failing check aborts packaging; the failed archive is removed. The UI displays the assembly version (local baseline `v0.1.0`, overridden by the package version). Remove the existing versioned staging directory explicitly before rebuilding the same version. CI passed for PR #1 (Windows build, unit tests including nine new regression tests, and monitor integration simulation). The maintainer also passed the local WPF desktop check before the diagnostic-only follow-up commit, built and exercised the standalone EXE in folder dry-run mode, checked duplicate-instance rejection, and confirmed that pausing stops the empty reader's periodic click. CI and the maintainer's Windows desktop dry-run check also passed for PR #2, including safe title rendering, BOM support, AppID preview and stale cartridge rejection. The initial semantic-release preview passed. Version v0.1.0 is published with a downloadable Windows x64 package; validation of the downloaded release asset and the full physical floppy workflow remain pending. A real Steam launch of No Man's Sky from a simulated cartridge folder succeeded on Windows 11.
+The archive is created under `dist/`, which is ignored by Git. The script extracts the ZIP to a temporary directory, verifies the required files and executes the extracted EXE with `--package-check <version>` to check the assembly version, WPF icon and embedded audio resources. The check never monitors a drive, plays audio or launches Steam. A failing check aborts packaging; the failed archive is removed. The smoke check also verifies both Italian and English resources are present. The UI displays the assembly version (local baseline `v0.1.0`, overridden by the package version). Remove the existing versioned staging directory explicitly before rebuilding the same version. CI passed for PR #1 (Windows build, unit tests including nine new regression tests, and monitor integration simulation). The maintainer also passed the local WPF desktop check before the diagnostic-only follow-up commit, built and exercised the standalone EXE in folder dry-run mode, checked duplicate-instance rejection, and confirmed that pausing stops the empty reader's periodic click. CI and the maintainer's Windows desktop dry-run check also passed for PR #2, including safe title rendering, BOM support, AppID preview and stale cartridge rejection. The initial semantic-release preview passed. Version v0.1.0 is published with a downloadable Windows x64 package; validation of the downloaded release asset and the full physical floppy workflow remain pending. A real Steam launch of No Man's Sky from a simulated cartridge folder succeeded on Windows 11.
 
 ## Roadmap
 
@@ -246,9 +257,10 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [x] Monitor stability and testability (P0/P1, PR #1).
 - [x] Initial empty USB reader check: A: recognized, polling activity and pause observed.
 - [x] Compatibility fixes (P2, PR #2): UTF-8 BOM, safe title display and AppID before confirmation; CI and local WPF dry-run check passed.
-- [x] Release/CI improvements (P3, PR #3): assembly version, package smoke check, pinned actions/SDK policy, CI concurrency and npm lockfile implemented. Local Windows desktop test, extracted package smoke check (0.0.1), npm ci and explicit release-tool version check passed. CI passed at 55a28b6; post-merge manual release preview remains pending.
-- [ ] Validate the updated manual release workflow with a dry run on main (no publication).
-- [ ] Maintainability (P4): localization, exporter edge cases, license decision and tooling.
+- [x] Release/CI improvements (P3, PR #3): assembly version, package smoke check, pinned actions/SDK policy, CI concurrency and npm lockfile implemented. Local Windows desktop test, extracted package smoke check (0.0.1), npm ci and explicit release-tool version check passed. CI passed at 55a28b6.
+- [x] Validate the updated manual release workflow with a dry run on main (run 49616518087 passed; predicted v0.1.1, tag creation and publication skipped).
+- [x] Maintainability (P4, PR #4): Italian/English launcher resources, session-ending cleanup, exporter edge cases and tooling. CI passed at 2dbc4b6 (run 49632699604), including packaging with the license. Maintainer passed both local WPF desktop modes, Windows PowerShell exporter fixtures, real Steam discovery across C:, D: and E: (21 manifests created, zero failures), and a Windows logoff/login test with the standalone launcher in the tray. Logoff completed promptly and the launcher was no longer running after login. Logoff during an active native disk read or launch was not tested.
+- [x] GNU GPL v3.0 license and optional community funding configured.
 - [ ] Validate physical media insertion/reading/ejection, unformatted disks and media-change notifications; minimize mechanical polling.
 - [x] Validate live Steam launching from a simulated cartridge folder (No Man's Sky, Windows 11).
 - [ ] Validate live launch and ejection with a physical floppy, including keeping a running game open.
@@ -256,7 +268,7 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [ ] Publish and verify the downloadable Windows package.
 - [x] Standalone PowerShell Steam cartridge exporter (initial Windows multi-library test passed).
 - [ ] Cartridge Manager: integrated Steam library discovery, cartridge creation and read-back verification.
-- [ ] Persistent settings, optional Windows startup and English/Italian localization.
+- [ ] Persistent settings, optional Windows startup and a persistent language selector (launcher already supports process-level IT/EN in development).
 - [ ] Per-cartridge artwork and printable floppy labels.
 - [ ] Optional support for other launchers using locally configured launch targets.
 - [ ] Optional 3D-printable reader mount/enclosure (hardware measurements required).
@@ -266,5 +278,17 @@ These are proposed directions, not features already available.
 ## Contributing
 
 Issues and contributions are welcome. For hardware reports, include the reader model, Windows version, drive classification/letter, disk format and relevant log output. Never include private paths or personal data unnecessarily.
+
+## License
+
+Copyright (c) 2026 Tzune85 and contributors.
+
+Floppy Console is free software licensed under the [GNU General Public License, version 3](LICENSE) (GPL-3.0-only). You may use, modify and redistribute it under the terms of that license. The program is provided without warranty, as described in the license. Third-party components retain their own licenses.
+
+For each GPL-licensed binary release, the corresponding Floppy Console source code and build scripts are available at the matching version tag in [GitHub Releases](https://github.com/Tzune85/floppy-console/releases), without charge. The Windows ZIP includes the license.
+
+## Support the project
+
+Floppy Console is a free, open-source passion project. If you enjoy bringing physical media back to modern gaming, consider [buying me a coffee](https://buymeacoffee.com/tzune85). Donations are entirely optional; they do not unlock features or give preferential access. Contributions, bug reports and feedback are equally welcome.
 
 Floppy Console is an independent project and is not affiliated with Steam or Valve.

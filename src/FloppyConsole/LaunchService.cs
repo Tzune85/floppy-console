@@ -23,7 +23,7 @@ internal sealed class LaunchService(DriveAccess access, ILauncher launcher, Moni
     public async Task RequestAsync(Cartridge expected, CancellationToken token)
     {
         if (await access.ReadCartridgeAsync(token).ConfigureAwait(false) != expected)
-            throw new InvalidDataException("La cartuccia è cambiata.");
+            throw new InvalidDataException(UiText.Get("ChangedCartridge"));
 
         // Cancellation is honored until dispatch, never after the irreversible request.
         // A timed-out manifest read cannot launch anything in the background.

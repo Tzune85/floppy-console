@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Minimize" xml:space="preserve"><value>Minimize</value></data>
+  <data name="HideToTray" xml:space="preserve"><value>Hide to tray</value></data>
+  <data name="Maximize" xml:space="preserve"><value>Maximize</value></data>
+  <data name="Restore" xml:space="preserve"><value>Restore</value></data>
+  <data name="CartridgeLabel" xml:space="preserve"><value>CARTRIDGE</value></data>
+  <data name="InitialReady" xml:space="preserve"><value>READY</value></data>
+  <data name="BootAutomation" xml:space="preserve"><value>Preparing launch</value></data>
+  <data name="LogAutomation" xml:space="preserve"><value>Event log</value></data>
+  <data name="LogLabel" xml:space="preserve"><value>EVENT LOG</value></data>
+  <data name="Exit" xml:space="preserve"><value>Exit</value></data>
+  <data name="Enter" xml:space="preserve"><value>ENTER</value></data>
+  <data name="Launch" xml:space="preserve"><value>Launch</value></data>
+  <data name="Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Resume" xml:space="preserve"><value>Resume</value></data>
+  <data name="Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Folder" xml:space="preserve"><value>FOLDER</value></data>
+  <data name="AlreadyRunning" xml:space="preserve"><value>Floppy Console is already running. Exit the tray instance before starting another.</value></data>
+  <data name="Reinsert" xml:space="preserve"><value>Eject and reinsert the floppy</value></data>
+  <data name="MonitorActive" xml:space="preserve"><value>MONITOR ACTIVE</value></data>
+  <data name="MonitorStarted" xml:space="preserve"><value>Monitoring started.</value></data>
+  <data name="AudioUnavailable" xml:space="preserve"><value>Audio unavailable: </value></data>
+  <data name="Boot" xml:space="preserve"><value>LAUNCH  </value></data>
+  <data name="LaunchRequest" xml:space="preserve"><value>Launch request: </value></data>
+  <data name="Simulation" xml:space="preserve"><value>SIMULATION: </value></data>
+  <data name="RetryLaunch" xml:space="preserve"><value> — eject and reinsert to retry.</value></data>
+  <data name="LaunchFailed" xml:space="preserve"><value>LAUNCH FAILED</value></data>
+  <data name="Paused" xml:space="preserve"><value>PAUSED</value></data>
+  <data name="MonitorStopped" xml:space="preserve"><value>Monitoring paused.</value></data>
+  <data name="ReaderError" xml:space="preserve"><value>DRIVE ERROR</value></data>
+  <data name="Ejected" xml:space="preserve"><value>CARTRIDGE EJECTED</value></data>
+  <data name="RemovalDetected" xml:space="preserve"><value>Removal detected.</value></data>
+  <data name="Insert" xml:space="preserve"><value>Insert a floppy</value></data>
+  <data name="Reading" xml:space="preserve"><value>READING CARTRIDGE</value></data>
+  <data name="MediaDetected" xml:space="preserve"><value>Media detected.</value></data>
+  <data name="RetryRead" xml:space="preserve"><value> — eject and reinsert to retry.</value></data>
+  <data name="CartridgeReady" xml:space="preserve"><value>Cartridge ready. Press Launch to play.</value></data>
+  <data name="ManifestTooLarge" xml:space="preserve"><value>Manifest too large.</value></data>
+  <data name="InvalidManifest" xml:space="preserve"><value>Invalid manifest: expected version 1, title, platform steam and a positive appId.</value></data>
+  <data name="TitleUnavailable" xml:space="preserve"><value>Title unavailable</value></data>
+  <data name="DriveLetter" xml:space="preserve"><value>Specify a drive letter, for example A:.</value></data>
+  <data name="Arguments" xml:space="preserve"><value>Arguments: [--drive A: | --test-folder path] [--live | --dry-run] [--language it|en]</value></data>
+  <data name="ChangedCartridge" xml:space="preserve"><value>The cartridge has changed.</value></data>
+  <data name="ReaderBusy" xml:space="preserve"><value>The drive is still busy with a previous operation.</value></data>
+  <data name="ReaderTimeout" xml:space="preserve"><value>Drive operation timed out.</value></data>
+</root>
