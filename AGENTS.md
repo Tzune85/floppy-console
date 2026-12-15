@@ -21,7 +21,7 @@ Floppy Console turns physical 3.5-inch floppy disks into game cartridges for mod
 - Preserve the established DOS-inspired visual identity: navy backgrounds, aqua accents, amber cartridge title, cream pixel-art wordmark, Consolas text and square borders.
 - Display the application assembly version, not a hardcoded UI label. Development builds use the project baseline; packaging overrides it with the semantic-release version.
 - Keep the custom dark title bar, application/tray icon, tagline and keyboard shortcut footer. Preserve window dragging, resizing, maximize/restore, keyboard access and DPI behavior.
-- Start in the notification area; show the launch prompt on a valid insertion. Respect Windows focus restrictions. Closing the window hides it; F10 exits. Windows session ending uses the same idempotent cancellation/tray cleanup without waiting for native I/O; never block logoff or terminate games.
+- Start in the notification area with a silent, non-activating splash for about two seconds. Start monitoring immediately and dismiss the splash if the launcher opens. Show the launch prompt on a valid insertion. Respect Windows focus restrictions. Closing the window hides it; F10 exits. Windows session ending uses the same idempotent cancellation/tray cleanup without waiting for native I/O; never block logoff or terminate games.
 - Enter confirms launch, F2 pauses/resumes monitoring. Preserve explicit confirmation, short block animation, launch chime and distinct disk-error feedback.
 - Show the `DRY RUN` badge only when real launching is disabled. Normal live mode has no badge; do not make a status label look like a clickable control.
 - Avoid cosmetic effects that compromise readability or responsiveness. Keep artwork crisp. Preserve the existing visual hierarchy instead of duplicating the wordmark in the title bar.
@@ -85,6 +85,8 @@ powershell -NoProfile -File .\tests\Simulation\Test-SteamExporter.ps1
 Use this backlog to retain the product discussions across coding sessions. The existing v0.1 launcher, custom chrome, icon, tagline, launch animation, chiptune, error feedback and folder simulation are the baseline, not tasks to recreate. All unchecked items below are pending work or proposals; inspect the current code and tests before starting a task. Do not mark an item complete until its acceptance criteria are met.
 
 ### Phase 1 — Hardware validation and first live release
+
+- [x] DOS startup splash with assembly version and animated blocks. Local Italian and English WPF dry-run checks passed for automatic dismissal and early dismissal on disk error.
 
 - [x] P0/P1 stability and testability review fixes merged in PR #1: single instance, bounded/serialized I/O, cancellation and reader-error handling, injectable probe/launcher and regression tests.
 - [x] Validation of P0/P1: PR CI passed; maintainer passed the Windows desktop simulation before the diagnostic-only follow-up, built a local standalone EXE, verified folder dry-run with a single logged request and duplicate-instance rejection.

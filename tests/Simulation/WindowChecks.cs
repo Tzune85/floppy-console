@@ -81,6 +81,16 @@ internal static class WindowChecks
                 throw new Exception($"Incorrect launch target: {target.Text}, {target.ToolTip}. " + Snapshot());
         }
         void Click() => launch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        StartupSplash ShowSplash()
+        {
+            var splash = new StartupSplash(window)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000
+            };
+            splash.Show();
+            return splash;
+        }
+
         async Task Exercise()
         {
             if (!Equals(launch.Content, english ? "Launch" : "Avvia") ||
@@ -89,11 +99,26 @@ internal static class WindowChecks
                 throw new Exception("Incorrect language in desktop controls.");
             if (version.Text != "v" + typeof(MainWindow).Assembly.GetName().Version!.ToString(3))
                 throw new Exception("Displayed version does not match the application assembly.");
+            var splash = ShowSplash();
+            var duration = Stopwatch.StartNew();
+            if (!splash.IsVisible || splash.ShowActivated || splash.IsActive || splash.ShowInTaskbar ||
+                app.MainWindow != window || splash.VersionText.Text != version.Text ||
+                splash.InitializingText.Text != (english ? "INITIALIZING..." : "INIZIALIZZAZIONE..."))
+                throw new Exception("Incorrect startup splash, language, version or activation.");
+            int Filled() => splash.Blocks.Children.Cast<UIElement>().Count(block => block.Opacity == 1);
+            int initial = Filled();
+            await WaitFor(() => Filled() > initial, "splash animation");
+            await WaitFor(() => !splash.IsVisible, "splash auto-close");
+            if (duration.ElapsedMilliseconds < 1700 || Filled() != splash.Blocks.Children.Count || Requests() != 0)
+                throw new Exception("Splash closed prematurely or triggered a launch.");
+            Console.WriteLine($"Passed: localized startup splash, animated blocks and auto-close ({duration.ElapsedMilliseconds} ms).");
             await WaitFor(() => status.Text == UiText.Get("Insert"), "empty slot");
             if (window.IsVisible || launch.IsEnabled) throw new Exception("Expected idle tray.");
             CheckTarget(null);
+            var interrupted = ShowSplash();
             Directory.Move(blank, slot);
             await WaitFor(() => status.Text == "DISK READ ERROR" && window.IsVisible, "blank disk error from tray");
+            if (interrupted.IsVisible) throw new Exception("Splash remained visible over the disk error.");
             if (launch.IsEnabled || status.Foreground != window.FindResource("DiskErrorRed"))
                 throw new Exception("Expected a red, non-launchable disk error.");
             CheckTarget(null);

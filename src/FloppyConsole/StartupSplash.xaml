@@ -1,0 +1,37 @@
+<Window x:Class="FloppyConsole.StartupSplash" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:FloppyConsole"
+        Title="Floppy Console" WindowStyle="None" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen" SizeToContent="WidthAndHeight"
+        ShowActivated="False" ShowInTaskbar="False" IsEnabled="False"
+        Background="#101736" Foreground="#77E1DC" FontFamily="Consolas" FontSize="15"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display">
+    <Window.Resources>
+        <ResourceDictionary Source="PixelArt.xaml" />
+    </Window.Resources>
+    <Border Margin="6" BorderBrush="#77E1DC" BorderThickness="1" Padding="3">
+        <Border BorderBrush="#41627F" BorderThickness="1" Padding="24,22">
+            <StackPanel MinWidth="400">
+                <DockPanel>
+                    <Image Source="{StaticResource Diskette}" Width="64" Height="64"
+                           RenderOptions.EdgeMode="Aliased" Margin="0,0,16,0" />
+                    <StackPanel VerticalAlignment="Center">
+                        <DockPanel>
+                            <Image Source="{StaticResource Wordmark}" Width="240" Height="21"
+                                   AutomationProperties.Name="Floppy Console" RenderOptions.EdgeMode="Aliased" />
+                            <TextBlock x:Name="VersionText" Foreground="#A5B6CE" Margin="16,0,0,0"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Text="Modern games. Retro rituals." Foreground="#F4F2DA" Margin="0,9,0,0" />
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,20,0,0">
+                    <TextBlock x:Name="InitializingText" Text="{x:Static local:UiText.Initializing}"
+                               FontWeight="Bold" Margin="0,0,16,0" />
+                    <UniformGrid x:Name="Blocks" Rows="1" Height="14" VerticalAlignment="Center" />
+                </DockPanel>
+            </StackPanel>
+        </Border>
+    </Border>
+</Window>

@@ -12,6 +12,7 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 
 - Windows 11 desktop application built with C#, .NET 10 and WPF, with no external packages.
 - DOS-inspired interface with pixel-art diskette, custom title bar, application/tray icon, event log and keyboard shortcuts.
+- A silent startup splash shows the assembly version and animated blocks for about two seconds. Monitoring starts immediately. Opening the launcher or receiving a cartridge prompt or disk error dismisses the splash early.
 - Runs in the Windows notification area and opens a launch prompt when a cartridge is detected. If Windows prevents focus stealing, the taskbar or tray notification can signal the prompt.
 - Explicit launch confirmation, animated progress blocks and a four-note 8-bit launch chime.
 - Red `DISK READ ERROR` and a descending two-note sound for missing, unreadable or invalid manifests, once per observed insertion.
@@ -218,7 +219,9 @@ dotnet run --project .\tests\Simulation -- --window --english
 powershell -NoProfile -File .\tests\Simulation\Test-SteamExporter.ps1
 ```
 
-Deterministic unit tests also exercise individual monitor polls, injected reader failures and fake launch requests without accessing Steam. The simulation check covers the sample cartridge, a second game, invalid AppIDs, duplicate prompt suppression, ejection/reinsertion and media descriptions. It also reports whether an immediate swap was observed. The window check requires a Windows desktop and exercises the tray, confirmation button, animation, chime playback request and return to the tray in dry run. Do not interact with the application while the automated desktop check is running; manual interaction can change window visibility and invalidate the check. Failure diagnostics include window state, request count, visibility transitions and event log.
+Deterministic unit tests also exercise individual monitor polls, injected reader failures and fake launch requests without accessing Steam. The simulation check covers the sample cartridge, a second game, invalid AppIDs, duplicate prompt suppression, ejection/reinsertion and media descriptions. It also reports whether an immediate swap was observed.
+
+The window check requires a Windows desktop. It verifies the localized splash, block animation, automatic dismissal and early dismissal on a disk error. It also exercises the tray, confirmation button, launch animation, chime playback request and return to the tray in dry run. Do not interact with the application while the automated desktop check is running. Manual interaction can change window visibility and invalidate the check. Failure diagnostics include window state, request count, visibility transitions and event log.
 
 | Path | Purpose |
 | --- | --- |
@@ -252,6 +255,7 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 ## Roadmap
 
 - [x] Retro launcher UI, custom window chrome and icon.
+- [x] Silent two-second startup splash with assembly version and animated blocks.
 - [x] Launch animation, chiptune and disk-error feedback.
 - [x] Steam manifest support and folder simulation.
 - [x] Monitor stability and testability (P0/P1, PR #1).

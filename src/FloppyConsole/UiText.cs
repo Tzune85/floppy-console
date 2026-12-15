@@ -22,6 +22,7 @@ public static class UiText
     public static string Restore => Get(nameof(Restore));
     public static string CartridgeLabel => Get(nameof(CartridgeLabel));
     public static string InitialReady => Get(nameof(InitialReady));
+    public static string Initializing => Get(nameof(Initializing));
     public static string BootAutomation => Get(nameof(BootAutomation));
     public static string LogAutomation => Get(nameof(LogAutomation));
     public static string LogLabel => Get(nameof(LogLabel));

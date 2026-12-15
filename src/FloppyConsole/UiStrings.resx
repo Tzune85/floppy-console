@@ -10,6 +10,7 @@
   <data name="Restore" xml:space="preserve"><value>Ripristina</value></data>
   <data name="CartridgeLabel" xml:space="preserve"><value>CARTUCCIA</value></data>
   <data name="InitialReady" xml:space="preserve"><value>PRONTO</value></data>
+  <data name="Initializing" xml:space="preserve"><value>INIZIALIZZAZIONE...</value></data>
   <data name="BootAutomation" xml:space="preserve"><value>Preparazione avvio</value></data>
   <data name="LogAutomation" xml:space="preserve"><value>Registro eventi</value></data>
   <data name="LogLabel" xml:space="preserve"><value>REGISTRO EVENTI</value></data>
