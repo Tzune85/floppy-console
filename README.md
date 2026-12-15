@@ -228,7 +228,7 @@ Releases are never triggered automatically by a push or merge. Maintainers can o
 
 The `dry_run` checkbox is enabled by default for a release preview. A successful preview does **not** create a tag, build a versioned release ZIP for publication, or publish a GitHub Release. Its CI prerequisite now builds and smoke-tests a separate disposable package at version `0.0.1`. Confirm that the `Publish release` step ran rather than being skipped. This workflow input is independent of the application's `--dry-run` command-line flag.
 
-Semantic-release calculates the version from Conventional Commits and Git tags, generates release notes, builds a versioned self-contained Windows x64 ZIP, then creates the GitHub release. Release tooling is installed with Node.js 24 and `npm ci` from `package-lock.json` (semantic-release is pinned to 25.0.9). No npm package is published. `feat:` triggers a minor release, `fix:` a patch, and `BREAKING CHANGE:` a major release after the initial release. If no version tag exists, the normal first version is 1.0.0. Documentation and test-only commits normally do not trigger a new release.
+Semantic-release calculates the version from Conventional Commits and Git tags, generates release notes, builds a versioned self-contained Windows x64 ZIP, then creates the GitHub release. Release tooling is installed with Node.js 24 and `npm ci` from `package-lock.json` (semantic-release is pinned to 25.0.9). Use `npm run release:check` after `npm ci` to verify the installed and locked semantic-release version. The manual preview step calls `npm run release:preview`, whose script includes `--dry-run` directly rather than forwarding flags through PowerShell. No npm package is published. `feat:` triggers a minor release, `fix:` a patch, and `BREAKING CHANGE:` a major release after the initial release. If no version tag exists, the normal first version is 1.0.0. Documentation and test-only commits normally do not trigger a new release.
 
 For local package testing only (no GitHub publication):
 
@@ -246,7 +246,7 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [x] Monitor stability and testability (P0/P1, PR #1).
 - [x] Initial empty USB reader check: A: recognized, polling activity and pause observed.
 - [x] Compatibility fixes (P2, PR #2): UTF-8 BOM, safe title display and AppID before confirmation; CI and local WPF dry-run check passed.
-- [ ] Release/CI improvements (P3): assembly version, package smoke check, pinned actions/SDK policy and CI concurrency implemented; commit npm lockfile and validate CI/local package before marking complete.
+- [ ] Release/CI improvements (P3): assembly version, package smoke check, pinned actions/SDK policy, CI concurrency and npm lockfile implemented. Local Windows desktop test, extracted package smoke check (0.0.1) and npm ci passed. CI passed before the explicit release-check/preview script follow-up; final CI and post-merge manual preview remain pending.
 - [ ] Maintainability (P4): localization, exporter edge cases, license decision and tooling.
 - [ ] Validate physical media insertion/reading/ejection, unformatted disks and media-change notifications; minimize mechanical polling.
 - [x] Validate live Steam launching from a simulated cartridge folder (No Man's Sky, Windows 11).

@@ -54,4 +54,4 @@ jobs:
       - name: Install locked release tooling
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check release tool version (no publication)
-        run: npm run release -- --version
+        run: npm run release:check
