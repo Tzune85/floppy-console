@@ -63,6 +63,12 @@ powershell -NoProfile -File .\tests\Simulation\Test-SteamExporter.ps1
 - Report exactly what was run and what passed or failed. Do not claim physical compatibility, real launch success or audible playback from simulation alone.
 - Keep README.md synchronized with actual behavior, commands, limitations and roadmap.
 
+## Licensing and funding
+
+- Project-owned code is licensed under GNU GPL version 3 only; retain copyright and license notices and respect third-party licenses. Do not silently relicense code or third-party components.
+- Every GPL-licensed binary package must include the exact project LICENSE. Keep corresponding source code and build scripts available without charge via the matching release tag; check applicable third-party notices for self-contained runtime components before publication.
+- Funding is voluntary: GitHub Sponsor via `.github/FUNDING.yml` and the README link to https://buymeacoffee.com/tzune85. A discreet About link may be added when that UI exists; no paid features, advertising, telemetry, or donation prompts.
+
 ## CI and release policy
 
 - CI runs automatically for pushes and pull requests targeting main on a Windows runner: build, MSTest unit tests, monitor simulation, isolated Steam exporter fixtures on Windows PowerShell 5.1, package smoke check, locked release-tool installation and TRX report. Pin actions to verified commit SHAs; use the stable .NET 10 SDK policy in `global.json` and Node.js 24. Superseded push/PR CI may be canceled, manual release CI must not be canceled. Unit test dependencies are allowed only in the test project. The WPF desktop check remains a separate local test.
@@ -87,7 +93,8 @@ Use this backlog to retain the product discussions across coding sessions. The e
 - [x] P2 compatibility (PR #2): UTF-8 BOM with size limit preserved, safe title display and AppID preview implemented with regression tests. Windows CI and maintainer's local WPF dry-run check passed, including stale cartridge rejection. Optional media description failure handling was already implemented in P0/P1. Physical media validation remains pending.
 - [x] P3 release/CI (PR #3): assembly-derived displayed version, extracted-package smoke check, verified action SHA pins, stable SDK policy, CI concurrency and npm lockfile implemented. Maintainer passed local desktop simulation, package smoke check (0.0.1), npm ci and explicit release-tool version check. CI passed at 55a28b6.
 - [x] Updated manual release preview on main passed (run 49616518087, semantic-release 25.0.9 predicted 0.1.1; tag and publication skipped). Node 20 action-runtime and punycode deprecation warnings are non-blocking; review later. No publication until explicitly requested by the maintainer.
-- [ ] P4 maintainability: IT/EN resource localization, Windows session-ending cleanup, exporter edge cases and `.editorconfig`; validation pending. License choice is deferred for maintainer approval.
+- [ ] P4 maintainability: IT/EN resource localization, Windows session-ending cleanup, exporter edge cases and `.editorconfig`; CI passed at b54078f before the license/funding follow-up. Final validation pending.
+- [x] Maintainer selected GNU GPL v3.0 (GPL-3.0-only); add verbatim LICENSE and optional Buy Me a Coffee funding at https://buymeacoffee.com/tzune85.
 
 - [ ] Test insertion, ejection, reinsertion and swaps using the actual USB floppy reader. Test valid cartridges, blank disks, unreadable disks and malformed manifests.
 - [ ] Complete motor/LED and readiness checks with real media, including blank/unformatted disks. Do not assume the empty-reader click identifies a specific mechanical part or proves media compatibility.

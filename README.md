@@ -2,7 +2,7 @@
 
 **Modern games. Retro rituals.**
 
-[![CI](https://github.com/Tzune85/floppy-console/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Tzune85/floppy-console/actions/workflows/ci.yml) · [Downloads and releases](https://github.com/Tzune85/floppy-console/releases)
+[![CI](https://github.com/Tzune85/floppy-console/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Tzune85/floppy-console/actions/workflows/ci.yml) · [Downloads and releases](https://github.com/Tzune85/floppy-console/releases) · [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE) · [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/tzune85)
 
 Turn physical 3.5-inch floppy disks into game cartridges for modern PC gaming. Insert a disk, confirm the launch in a DOS-inspired interface, and let Steam start the game.
 
@@ -257,9 +257,10 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [x] Monitor stability and testability (P0/P1, PR #1).
 - [x] Initial empty USB reader check: A: recognized, polling activity and pause observed.
 - [x] Compatibility fixes (P2, PR #2): UTF-8 BOM, safe title display and AppID before confirmation; CI and local WPF dry-run check passed.
-- [x] Release/CI improvements (P3, PR #3): assembly version, package smoke check, pinned actions/SDK policy, CI concurrency and npm lockfile implemented. Local Windows desktop test, extracted package smoke check (0.0.1), npm ci and explicit release-tool version check passed. CI passed at 55a28b6; post-merge manual release preview remains pending.
+- [x] Release/CI improvements (P3, PR #3): assembly version, package smoke check, pinned actions/SDK policy, CI concurrency and npm lockfile implemented. Local Windows desktop test, extracted package smoke check (0.0.1), npm ci and explicit release-tool version check passed. CI passed at 55a28b6.
 - [x] Validate the updated manual release workflow with a dry run on main (run 49616518087 passed; predicted v0.1.1, tag creation and publication skipped).
-- [ ] Maintainability (P4): Italian/English launcher resources, session-ending cleanup, exporter edge cases and tooling; validation pending. License selection requires maintainer approval.
+- [ ] Maintainability (P4): Italian/English launcher resources, session-ending cleanup, exporter edge cases and tooling; CI passed at b54078f before the license/funding follow-up. Final validation pending.
+- [x] GNU GPL v3.0 license and optional community funding configured.
 - [ ] Validate physical media insertion/reading/ejection, unformatted disks and media-change notifications; minimize mechanical polling.
 - [x] Validate live Steam launching from a simulated cartridge folder (No Man's Sky, Windows 11).
 - [ ] Validate live launch and ejection with a physical floppy, including keeping a running game open.
@@ -277,5 +278,17 @@ These are proposed directions, not features already available.
 ## Contributing
 
 Issues and contributions are welcome. For hardware reports, include the reader model, Windows version, drive classification/letter, disk format and relevant log output. Never include private paths or personal data unnecessarily.
+
+## License
+
+Copyright (c) 2026 Tzune85 and contributors.
+
+Floppy Console is free software licensed under the [GNU General Public License, version 3](LICENSE) (GPL-3.0-only). You may use, modify and redistribute it under the terms of that license. The program is provided without warranty, as described in the license. Third-party components retain their own licenses.
+
+For each GPL-licensed binary release, the corresponding Floppy Console source code and build scripts are available at the matching version tag in [GitHub Releases](https://github.com/Tzune85/floppy-console/releases), without charge. The Windows ZIP includes the license.
+
+## Support the project
+
+Floppy Console is a free, open-source passion project. If you enjoy bringing physical media back to modern gaming, consider [buying me a coffee](https://buymeacoffee.com/tzune85). Donations are entirely optional; they do not unlock features or give preferential access. Contributions, bug reports and feedback are equally welcome.
 
 Floppy Console is an independent project and is not affiliated with Steam or Valve.
