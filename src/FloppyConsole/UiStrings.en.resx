@@ -49,4 +49,23 @@
   <data name="ChangedCartridge" xml:space="preserve"><value>The cartridge has changed.</value></data>
   <data name="ReaderBusy" xml:space="preserve"><value>The drive is still busy with a previous operation.</value></data>
   <data name="ReaderTimeout" xml:space="preserve"><value>Drive operation timed out.</value></data>
+  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="StartupGroup" xml:space="preserve"><value>NEXT STARTUP</value></data>
+  <data name="Reader" xml:space="preserve"><value>Floppy drive</value></data>
+  <data name="Language" xml:space="preserve"><value>Language</value></data>
+  <data name="ItalianLanguage" xml:space="preserve"><value>Italiano</value></data>
+  <data name="EnglishLanguage" xml:space="preserve"><value>English</value></data>
+  <data name="Splash" xml:space="preserve"><value>Startup splash</value></data>
+  <data name="StartWithWindows" xml:space="preserve"><value>Start with Windows</value></data>
+  <data name="LoginHint" xml:space="preserve"><value>At sign-in, the physical drive runs in live mode.</value></data>
+  <data name="FeedbackGroup" xml:space="preserve"><value>SOUND AND ANIMATION</value></data>
+  <data name="Sounds" xml:space="preserve"><value>Game launch and disk error sounds</value></data>
+  <data name="LaunchAnimation" xml:space="preserve"><value>Game launch animation</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="SettingsLoadFailed" xml:space="preserve"><value>Could not read settings. Using defaults.</value></data>
+  <data name="SettingsSaved" xml:space="preserve"><value>Settings saved.</value></data>
+  <data name="SettingsSaveFailed" xml:space="preserve"><value>Could not save settings. Check permissions and try again.</value></data>
+  <data name="StartupUnavailable" xml:space="preserve"><value>Windows startup is unavailable.</value></data>
+  <data name="StartupFailed" xml:space="preserve"><value>Preferences saved. Could not change Windows startup.</value></data>
 </root>

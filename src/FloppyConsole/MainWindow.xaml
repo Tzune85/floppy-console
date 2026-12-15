@@ -17,45 +17,12 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="PixelArt.xaml" />
                 <ResourceDictionary Source="CaptionButtons.xaml" />
+                <ResourceDictionary Source="ShortcutButtons.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <SolidColorBrush x:Key="Aqua" Color="#77E1DC" />
             <SolidColorBrush x:Key="Muted" Color="#A5B6CE" />
             <SolidColorBrush x:Key="Amber" Color="#FFD56E" />
             <SolidColorBrush x:Key="DiskErrorRed" Color="#FF8080" />
-            <Style TargetType="Button">
-                <Setter Property="Background" Value="Transparent" />
-                <Setter Property="Foreground" Value="#F4F2DA" />
-                <Setter Property="Cursor" Value="Hand" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="Frame" Background="{TemplateBinding Background}"
-                                    Padding="7,4" BorderThickness="1" BorderBrush="Transparent">
-                                <StackPanel Orientation="Horizontal">
-                                    <Border Background="{StaticResource Aqua}" Padding="4,0">
-                                        <TextBlock Text="{TemplateBinding Tag}" Foreground="#101736" FontWeight="Bold" />
-                                    </Border>
-                                    <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Frame" Property="Background" Value="#304567" />
-                                </Trigger>
-                                <Trigger Property="IsKeyboardFocused" Value="True">
-                                    <Setter TargetName="Frame" Property="BorderBrush" Value="#FFD56E" />
-                                </Trigger>
-                                <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="Frame" Property="Background" Value="#40557A" />
-                                </Trigger>
-                                <Trigger Property="IsEnabled" Value="False">
-                                    <Setter TargetName="Frame" Property="Opacity" Value="0.55" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
         </ResourceDictionary>
     </Window.Resources>
 
@@ -189,6 +156,8 @@
                 <Button x:Name="LaunchButton" DockPanel.Dock="Left" Tag="{x:Static local:UiText.Enter}" Content="{x:Static local:UiText.Launch}"
                         FontWeight="Bold" Background="#314C67" Margin="0,0,8,0"
                         IsDefault="True" IsEnabled="False" Click="Launch_Click" />
+                <Button x:Name="SettingsButton" DockPanel.Dock="Left" Content="{x:Static local:UiText.Settings}" Tag="F1"
+                        Click="Settings_Click" AutomationProperties.AcceleratorKey="F1" />
                 <Button x:Name="ToggleButton" HorizontalAlignment="Left" Content="{x:Static local:UiText.Pause}" Tag="F2"
                         Click="Toggle_Click" AutomationProperties.AcceleratorKey="F2" />
             </DockPanel>

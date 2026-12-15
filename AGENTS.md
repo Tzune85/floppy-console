@@ -25,7 +25,7 @@ Floppy Console turns physical 3.5-inch floppy disks into game cartridges for mod
 - Enter confirms launch, F2 pauses/resumes monitoring. Preserve explicit confirmation, short block animation, launch chime and distinct disk-error feedback.
 - Show the `DRY RUN` badge only when real launching is disabled. Normal live mode has no badge; do not make a status label look like a clickable control.
 - Avoid cosmetic effects that compromise readability or responsiveness. Keep artwork crisp. Preserve the existing visual hierarchy instead of duplicating the wordmark in the title bar.
-- The launcher supports Italian (default) and English with `--language it|en`; choose the culture once before creating windows/workers. Keep app-owned UI and error strings in both `UiStrings.resx` and `UiStrings.en.resx`. DOS technical labels, the brand and manifest values remain language-neutral. Persistent language selection belongs to future settings.
+- The launcher supports Italian (default) and English with `--language it|en`; choose the culture once before creating windows/workers. Keep app-owned UI and error strings in both `UiStrings.resx` and `UiStrings.en.resx`. DOS technical labels, the brand and manifest values remain language-neutral. F1 and the tray open per-user settings. CLI drive and language overrides apply only to the current process. Keep launch modes and simulation paths out of settings, and never register Windows startup from the settings file.
 
 ## Cartridge contract and safety
 
@@ -116,7 +116,17 @@ Physical tests require the maintainer's hardware. Do not block hardware-independ
 - Do not scan entire disks recursively, download game data or write floppies from this helper. The current manifest-based export can include non-game Steam apps; document this limitation.
 - The public `samples/` directory is intended for removal by the maintainer. Automated simulation uses its own fixture in `tests/Simulation/Fixtures/`; keep tests and instructions independent of the public samples and personal exports.
 
-### Phase 2 — Cartridge Manager
+### Phase 2 — Settings, localization and interaction polish
+
+- [x] Persistent per-user preferences with a DOS settings window accessible via F1, the launcher footer and the tray menu.
+- [x] Select the reader letter for the next start. Preserve CLI overrides and dry-run testing.
+- [ ] Verify opt-in startup with the packaged EXE at Windows sign-in. Registration is implemented and tested with a fake in desktop simulation. Keep further tray behavior settings separate.
+- [x] Independent sound, launch animation and splash toggles, all enabled by default.
+- [x] Persist language selection for the next start and localize settings in Italian and English. Desktop simulations passed in both languages. Keep future manager UI bilingual.
+- [ ] Add a visual drive-status LED reflecting real reading activity and a subtle blinking cursor after the latest event. Avoid misleading activity indicators.
+- [ ] Consider optional fullscreen mode (F11), gamepad-friendly navigation and Steam Big Picture integration. Preserve normal window and keyboard behavior.
+
+### Phase 3 — Cartridge Manager
 
 Build a separate management view/window using the same DOS-inspired visual language. Keep the insertion/launch prompt small and focused.
 
@@ -128,16 +138,6 @@ Build a separate management view/window using the same DOS-inspired visual langu
 - [ ] Coordinate the manager with the background monitor so writing or testing a disk does not unexpectedly trigger a game or competing mechanical reads.
 
 Acceptance: a user can select an installed Steam game, create its cartridge, verify it, eject it and insert it again to obtain the correct launch prompt without manually editing JSON. Support folder simulation for the same workflow where practical.
-
-### Phase 3 — Settings, localization and interaction polish
-
-- [ ] Add persistent local settings and a retro settings view, accessible via F1 (proposed shortcut) and the tray menu.
-- [ ] Allow users to select the reader/drive letter and retain their choice. Preserve command-line options and dry-run testing.
-- [ ] Add opt-in startup with Windows and background/tray behavior settings; no unsolicited startup registration.
-- [ ] Provide sound and animation settings (enable/disable), retaining the existing 8-bit feedback by default.
-- [ ] Persist language selection in settings and localize future manager/settings UI. The current launcher uses IT/EN resources for prompts, app-owned errors, tray menus and keyboard labels; validate both local desktop modes.
-- [ ] Add a visual drive-status LED reflecting real reading activity and a subtle blinking cursor after the latest event. Avoid misleading activity indicators.
-- [ ] Consider optional fullscreen mode (F11), gamepad-friendly navigation and Steam Big Picture integration. Preserve normal window and keyboard behavior.
 
 ### Phase 4 — Physical collection and presentation
 

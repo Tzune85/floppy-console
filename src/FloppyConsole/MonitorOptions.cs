@@ -6,9 +6,10 @@ namespace FloppyConsole;
 
 internal sealed record MonitorOptions(string Root, bool IsSimulation, bool Live, string Language = "it")
 {
-    public static MonitorOptions Parse(string[] args)
+    public static MonitorOptions Parse(string[] args, LauncherSettings? defaults = null)
     {
-        string root = @"A:\";
+        defaults ??= new();
+        string root = defaults.Drive + @":\";
         bool simulation = false, sourceSpecified = false;
         bool? live = null;
         string? language = null;
@@ -24,14 +25,14 @@ internal sealed record MonitorOptions(string Root, bool IsSimulation, bool Live,
                 case "--drive" when i + 1 < args.Length && !sourceSpecified:
                     var value = args[++i].TrimEnd('\\', ':');
                     if (value.Length != 1 || !char.IsAsciiLetter(value[0]))
-                        throw new ArgumentException(UiText.Get("DriveLetter", CultureInfo.GetCultureInfo(language ?? "it")));
+                        throw new ArgumentException(UiText.Get("DriveLetter", CultureInfo.GetCultureInfo(language ?? defaults.Language)));
                     root = char.ToUpperInvariant(value[0]) + @":\";
                     sourceSpecified = true;
                     break;
                 case "--language" when language is null && i + 1 < args.Length:
                     var candidate = args[++i].ToLowerInvariant();
                     if (candidate is not ("it" or "en"))
-                        throw new ArgumentException(UiText.Get("Arguments", CultureInfo.GetCultureInfo("it")));
+                        throw new ArgumentException(UiText.Get("Arguments", CultureInfo.GetCultureInfo(defaults.Language)));
                     language = candidate;
                     break;
                 case "--live" when live != false:
@@ -41,10 +42,10 @@ internal sealed record MonitorOptions(string Root, bool IsSimulation, bool Live,
                     live = false;
                     break;
                 default:
-                    throw new ArgumentException(UiText.Get("Arguments", CultureInfo.GetCultureInfo(language ?? "it")));
+                    throw new ArgumentException(UiText.Get("Arguments", CultureInfo.GetCultureInfo(language ?? defaults.Language)));
             }
         }
         // Physical use is live by default; a test folder stays dry unless explicitly enabled.
-        return new(root, simulation, live ?? !simulation, language ?? "it");
+        return new(root, simulation, live ?? !simulation, language ?? defaults.Language);
     }
 }
