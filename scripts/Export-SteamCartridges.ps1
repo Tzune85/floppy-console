@@ -6,10 +6,22 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$outputRoot = [IO.Path]::GetFullPath($OutputRoot)
+$outputRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputRoot)
 if ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($outputRoot)).DriveType -ne [IO.DriveType]::Fixed) {
     throw 'The export destination must be on a local fixed drive.'
 }
+# Refuse existing junction/symlink destinations rather than following them
+# to a potentially removable volume. Never overwrite an existing manifest.
+function Assert-ExportDirectory([string]$Path) {
+    $directory = [IO.DirectoryInfo]::new($Path)
+    while ($null -ne $directory) {
+        if ($directory.Exists -and ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw 'Export destinations must not traverse directory reparse points.'
+        }
+        $directory = $directory.Parent
+    }
+}
+Assert-ExportDirectory $outputRoot
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $libraries = @{}
 
@@ -64,13 +76,13 @@ function ConvertFrom-Vdf([string]$Text) {
         }
     }
     $position = 0
-    return (Read-VdfObject $tokens.ToArray() ([ref]$position) $false 0)
+    return (Read-VdfObject ($tokens.ToArray()) ([ref]$position) $false 0)
 }
 
 function Add-Library([string]$Path) {
     if ([string]::IsNullOrWhiteSpace($Path)) { return }
     try {
-        $path = [IO.Path]::GetFullPath($Path.Trim().Trim('"'))
+        $path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path.Trim().Trim('"'))
         if ((Split-Path -Leaf $path) -ne 'steamapps') { $path = Join-Path $path 'steamapps' }
         $root = [IO.Path]::GetPathRoot($path)
         if ([IO.DriveInfo]::new($root).DriveType -ne [IO.DriveType]::Fixed) { return }
@@ -101,6 +113,7 @@ if ($PSBoundParameters.ContainsKey('LibraryPath')) {
         $vdf = Join-Path $steam 'steamapps\libraryfolders.vdf'
         if (Test-Path -LiteralPath $vdf -PathType Leaf) {
             try {
+                if ((Get-Item -LiteralPath $vdf).Length -gt 4194304) { throw 'Library manifest exceeds 4 MiB.' }
                 $document = ConvertFrom-Vdf ([IO.File]::ReadAllText($vdf))
                 $folders = $document['libraryfolders']
                 if ($folders -isnot [hashtable]) { throw 'Missing libraryfolders object.' }
@@ -197,6 +210,7 @@ foreach ($app in ($apps.Values | Sort-Object { $_.title })) {
     try {
         $json = ($app | ConvertTo-Json -Compress)
         if ($utf8.GetByteCount($json) -gt 4096) { throw 'Manifest exceeds 4 KiB.' }
+        Assert-ExportDirectory $folder
         [void][IO.Directory]::CreateDirectory($folder)
         # Stage a complete file in the destination directory, then rename
         # without overwrite. Failed writes never leave a partial manifest.

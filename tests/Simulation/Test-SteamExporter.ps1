@@ -51,7 +51,7 @@ try {
     Assert-True ($titles[400] -ceq 'Portal "Test"') 'Expected scoped, unescaped title and deterministic duplicate selection.'
     Assert-True ($titles[500] -ceq $unicode) 'Unicode title was corrupted.'
 
-    $existing = ($manifests | Where-Object { $_.Directory.Name -like '*[[]400[]]' })[0].FullName
+    $existing = ($manifests | Where-Object { $_.Directory.Name.EndsWith(' [400]') })[0].FullName
     [IO.File]::WriteAllText($existing, 'keep me', $utf8)
     & $script -LibraryPath @($libraryA, $libraryB) -OutputRoot $output
     Assert-True ([IO.File]::ReadAllText($existing) -ceq 'keep me') 'Existing export was overwritten.'

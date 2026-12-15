@@ -131,7 +131,7 @@ internal static class WindowChecks
             if (window.IsVisible)
                 throw new Exception($"Window became visible again after the confirmed request. {Snapshot()}");
             CheckTarget(null);
-            if (log.Items.Cast<MainWindow.LogEntry>().Any(item => item.Message.Contains("Audio non disponibile")))
+            if (log.Items.Cast<MainWindow.LogEntry>().Any(item => item.Message.StartsWith(UiText.Get("AudioUnavailable"), StringComparison.Ordinal)))
                 throw new Exception("Chime playback failed.");
             Directory.Move(slot, disk);
             await WaitFor(() => status.Text == UiText.Get("Insert"), "ejection");
