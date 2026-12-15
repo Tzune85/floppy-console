@@ -103,7 +103,7 @@ public class MonitorAndLaunchTests
         var probe = new Probe { Read = () => Portal with { AppId = 401 } };
         var launcher = new Launcher();
         var service = new LaunchService(new DriveAccess(probe), launcher, MonitorOptions.Parse([]));
-        await Assert.ThrowsExceptionAsync<InvalidDataException>(() => service.RequestAsync(Portal, default));
+        await Assert.ThrowsExactlyAsync<InvalidDataException>(() => service.RequestAsync(Portal, default));
         Assert.AreEqual(0, launcher.Requests);
     }
 
@@ -129,7 +129,7 @@ public class MonitorAndLaunchTests
         var probe = new Probe { Read = () => modified };
         var launcher = new Launcher();
         var service = new LaunchService(new DriveAccess(probe), launcher, MonitorOptions.Parse([]));
-        await Assert.ThrowsExceptionAsync<InvalidDataException>(() => service.RequestAsync(Portal, default));
+        await Assert.ThrowsExactlyAsync<InvalidDataException>(() => service.RequestAsync(Portal, default));
         Assert.AreEqual(0, launcher.Requests);
     }
 
@@ -212,8 +212,8 @@ public class MonitorAndLaunchTests
         {
             var read = access.ReadCartridgeAsync(default);
             await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            await Assert.ThrowsExceptionAsync<TimeoutException>(() => read);
-            await Assert.ThrowsExceptionAsync<TimeoutException>(() => access.IsReadyAsync(default));
+            await Assert.ThrowsExactlyAsync<TimeoutException>(() => read);
+            await Assert.ThrowsExactlyAsync<TimeoutException>(() => access.IsReadyAsync(default));
             Assert.AreEqual(0, readyCalls);
         }
         finally { release.TrySetResult(); }

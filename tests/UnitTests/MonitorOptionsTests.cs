@@ -17,7 +17,7 @@ public class MonitorOptionsTests
         Assert.IsTrue(options.Live);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("it")]
     [DataRow("en")]
     public void LanguageDoesNotChangeLaunchDefaults(string language)
@@ -34,9 +34,9 @@ public class MonitorOptionsTests
     public void InvalidOrRepeatedLanguageIsRejected()
     {
         Assert.AreEqual("it", MonitorOptions.Parse([]).Language);
-        Assert.ThrowsException<ArgumentException>(() => MonitorOptions.Parse(["--language", "fr"]));
-        Assert.ThrowsException<ArgumentException>(() => MonitorOptions.Parse(["--language"]));
-        Assert.ThrowsException<ArgumentException>(() => MonitorOptions.Parse(["--language", "en", "--language", "it"]));
+        Assert.ThrowsExactly<ArgumentException>(() => MonitorOptions.Parse(["--language", "fr"]));
+        Assert.ThrowsExactly<ArgumentException>(() => MonitorOptions.Parse(["--language"]));
+        Assert.ThrowsExactly<ArgumentException>(() => MonitorOptions.Parse(["--language", "en", "--language", "it"]));
     }
 
     [TestMethod]
@@ -92,26 +92,26 @@ public class MonitorOptionsTests
     [TestMethod]
     public void ConflictingLaunchModesAreRejected()
     {
-        Assert.ThrowsException<ArgumentException>(() => MonitorOptions.Parse(["--live", "--dry-run"]));
-        Assert.ThrowsException<ArgumentException>(() => MonitorOptions.Parse(["--dry-run", "--live"]));
+        Assert.ThrowsExactly<ArgumentException>(() => MonitorOptions.Parse(["--live", "--dry-run"]));
+        Assert.ThrowsExactly<ArgumentException>(() => MonitorOptions.Parse(["--dry-run", "--live"]));
     }
 
     [TestMethod]
     public void ConflictingSourcesAreRejected() =>
-        Assert.ThrowsException<ArgumentException>(() =>
+        Assert.ThrowsExactly<ArgumentException>(() =>
             MonitorOptions.Parse(["--drive", "A:", "--test-folder", "test-drive"]));
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("--drive")]
     [DataRow("--test-folder")]
     [DataRow("--unknown")]
     public void MissingOrUnknownArgumentsAreRejected(string arg) =>
-        Assert.ThrowsException<ArgumentException>(() => MonitorOptions.Parse([arg]));
+        Assert.ThrowsExactly<ArgumentException>(() => MonitorOptions.Parse([arg]));
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("12")]
     [DataRow("AB")]
     [DataRow("C:\\Games")]
     public void InvalidDriveIsRejected(string drive) =>
-        Assert.ThrowsException<ArgumentException>(() => MonitorOptions.Parse(["--drive", drive]));
+        Assert.ThrowsExactly<ArgumentException>(() => MonitorOptions.Parse(["--drive", drive]));
 }

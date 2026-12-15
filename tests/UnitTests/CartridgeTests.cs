@@ -39,7 +39,7 @@ public class CartridgeTests
         Assert.AreEqual("Guild Wars 2®", Cartridge.Read(_root).Title);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("""{"version":2,"title":"Portal","platform":"steam","appId":400}""")]
     [DataRow("""{"version":1,"title":" ","platform":"steam","appId":400}""")]
     [DataRow("""{"version":1,"title":"Portal","platform":"gog","appId":400}""")]
@@ -49,25 +49,25 @@ public class CartridgeTests
     public void InvalidManifestIsRejected(string json)
     {
         Write(json);
-        Assert.ThrowsException<InvalidDataException>(() => Cartridge.Read(_root));
+        Assert.ThrowsExactly<InvalidDataException>(() => Cartridge.Read(_root));
     }
 
     [TestMethod]
     public void MalformedJsonIsRejected()
     {
         Write("{");
-        Assert.ThrowsException<JsonException>(() => Cartridge.Read(_root));
+        Assert.ThrowsExactly<JsonException>(() => Cartridge.Read(_root));
     }
 
     [TestMethod]
     public void MissingManifestIsRejected() =>
-        Assert.ThrowsException<FileNotFoundException>(() => Cartridge.Read(_root));
+        Assert.ThrowsExactly<FileNotFoundException>(() => Cartridge.Read(_root));
 
     [TestMethod]
     public void OversizedManifestIsRejected()
     {
         Write(Valid.PadRight(4097));
-        Assert.ThrowsException<InvalidDataException>(() => Cartridge.Read(_root));
+        Assert.ThrowsExactly<InvalidDataException>(() => Cartridge.Read(_root));
     }
 
     [TestMethod]
@@ -86,7 +86,7 @@ public class CartridgeTests
         Assert.AreEqual(400u, cartridge.AppId);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(4096, true)]
     [DataRow(4097, false)]
     public void BomCountsTowardMaximumManifestSize(int size, bool accepted)
@@ -96,17 +96,17 @@ public class CartridgeTests
         if (accepted)
             Assert.AreEqual(400u, Cartridge.Read(_root).AppId);
         else
-            Assert.ThrowsException<InvalidDataException>(() => Cartridge.Read(_root));
+            Assert.ThrowsExactly<InvalidDataException>(() => Cartridge.Read(_root));
     }
 
     [TestMethod]
     public void MalformedBomManifestIsRejected()
     {
         File.WriteAllBytes(Path.Combine(_root, "cartridge.json"), [0xEF, 0xBB, 0xBF]);
-        Assert.ThrowsException<JsonException>(() => Cartridge.Read(_root));
+        Assert.ThrowsExactly<JsonException>(() => Cartridge.Read(_root));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("Portal\r\n\t2", "Portal 2")]
     [DataRow("A\u0000B\u007FC\u2028D\u2029E", "A B C D E")]
     [DataRow("\u202EPortal\u202C\u2066\u2069", "Portal")]
@@ -128,6 +128,6 @@ public class CartridgeTests
     public void LongTitleIsRejected()
     {
         Write(JsonSerializer.Serialize(new { version = 1, title = new string('x', 101), platform = "steam", appId = 400 }));
-        Assert.ThrowsException<InvalidDataException>(() => Cartridge.Read(_root));
+        Assert.ThrowsExactly<InvalidDataException>(() => Cartridge.Read(_root));
     }
 }

@@ -16,8 +16,8 @@
             "label": "Windows x64 (self-contained)"
           }
         ],
-        "successComment": false,
-        "failComment": false,
+        "successCommentCondition": false,
+        "failCommentCondition": false,
         "releasedLabels": false
       }
     ]
