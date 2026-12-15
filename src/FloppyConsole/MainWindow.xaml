@@ -134,6 +134,9 @@
                         <TextBlock x:Name="StatusText" Text="PRONTO" Margin="0,6,0,0" FontSize="27" LineHeight="30"
                                    MaxHeight="90" FontWeight="Bold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Foreground="{StaticResource Amber}" />
+                        <TextBlock x:Name="LaunchTargetText" Visibility="Collapsed" Foreground="{StaticResource Muted}"
+                                   FontSize="13" Margin="0,4,0,0" FlowDirection="LeftToRight"
+                                   AutomationProperties.Name="Steam AppID" />
                         <TextBlock x:Name="BootProgress" Visibility="Collapsed" Foreground="{StaticResource Aqua}"
                                    Margin="0,6,0,0" FontSize="14" FontWeight="Bold" AutomationProperties.Name="Preparazione avvio" />
                     </StackPanel>
@@ -141,7 +144,7 @@
                 <Border Grid.Row="1" Background="#19294F" Padding="12,7" BorderThickness="0,1,0,0" BorderBrush="#415982">
                     <DockPanel>
                         <Border DockPanel.Dock="Right" Padding="7,1" Margin="10,0,0,0" x:Name="ModeBox" Background="#B1D9CA">
-                            <TextBlock x:Name="ModeText" FontSize="13" FontWeight="Bold" Foreground="#101736" />
+                            <TextBlock x:Name="ModeText" Text="DRY RUN" FontSize="13" FontWeight="Bold" Foreground="#101736" />
                         </Border>
                         <TextBlock x:Name="SourceLabel" DockPanel.Dock="Left" Margin="0,0,8,0" FontSize="13"
                                    VerticalAlignment="Center" Foreground="{StaticResource Aqua}" />

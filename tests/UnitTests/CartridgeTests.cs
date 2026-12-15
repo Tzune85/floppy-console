@@ -78,6 +78,53 @@ public class CartridgeTests
     }
 
     [TestMethod]
+    public void Utf8BomManifestIsAccepted()
+    {
+        File.WriteAllText(Path.Combine(_root, "cartridge.json"), Valid, new UTF8Encoding(true));
+        var cartridge = Cartridge.Read(_root);
+        Assert.AreEqual("Portal", cartridge.Title);
+        Assert.AreEqual(400u, cartridge.AppId);
+    }
+
+    [DataTestMethod]
+    [DataRow(4096, true)]
+    [DataRow(4097, false)]
+    public void BomCountsTowardMaximumManifestSize(int size, bool accepted)
+    {
+        File.WriteAllText(Path.Combine(_root, "cartridge.json"), Valid.PadRight(size - 3), new UTF8Encoding(true));
+        Assert.AreEqual((long)size, new FileInfo(Path.Combine(_root, "cartridge.json")).Length);
+        if (accepted)
+            Assert.AreEqual(400u, Cartridge.Read(_root).AppId);
+        else
+            Assert.ThrowsException<InvalidDataException>(() => Cartridge.Read(_root));
+    }
+
+    [TestMethod]
+    public void MalformedBomManifestIsRejected()
+    {
+        File.WriteAllBytes(Path.Combine(_root, "cartridge.json"), [0xEF, 0xBB, 0xBF]);
+        Assert.ThrowsException<JsonException>(() => Cartridge.Read(_root));
+    }
+
+    [DataTestMethod]
+    [DataRow("Portal\r\n\t2", "Portal 2")]
+    [DataRow("A\u0000B\u007FC\u2028D\u2029E", "A B C D E")]
+    [DataRow("\u202EPortal\u202C\u2066\u2069", "Portal")]
+    [DataRow("  Guild Wars 2®  ", "Guild Wars 2®")]
+    [DataRow("Ōkami 狼 🎮", "Ōkami 狼 🎮")]
+    [DataRow("العربية", "العربية")]
+    [DataRow("\u202E\u200B", "Titolo non disponibile")]
+    public void DisplayTitleIsSafeWithoutChangingOriginalManifest(string rawTitle, string expected)
+    {
+        Write(JsonSerializer.Serialize(new { version = 1, title = rawTitle, platform = "steam", appId = 400 }));
+        var cartridge = Cartridge.Read(_root);
+        Assert.AreEqual(rawTitle, cartridge.Title);
+        Assert.AreEqual(expected, cartridge.DisplayTitle);
+        Assert.AreEqual("Steam AppID: 400", cartridge.AppIdLabel);
+        Assert.AreEqual("steam://rungameid/400", cartridge.LaunchUri);
+    }
+
+    [TestMethod]
     public void LongTitleIsRejected()
     {
         Write(JsonSerializer.Serialize(new { version = 1, title = new string('x', 101), platform = "steam", appId = 400 }));

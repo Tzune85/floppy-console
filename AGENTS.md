@@ -22,12 +22,14 @@ Floppy Console turns physical 3.5-inch floppy disks into game cartridges for mod
 - Keep the custom dark title bar, application/tray icon, tagline and keyboard shortcut footer. Preserve window dragging, resizing, maximize/restore, keyboard access and DPI behavior.
 - Start in the notification area; show the launch prompt on a valid insertion. Respect Windows focus restrictions. Closing the window hides it; F10 exits.
 - Enter confirms launch, F2 pauses/resumes monitoring. Preserve explicit confirmation, short block animation, launch chime and distinct disk-error feedback.
+- Show the `DRY RUN` badge only when real launching is disabled. Normal live mode has no badge; do not make a status label look like a clickable control.
 - Avoid cosmetic effects that compromise readability or responsiveness. Keep artwork crisp. Preserve the existing visual hierarchy instead of duplicating the wordmark in the title bar.
 - The current UI is Italian; English/Italian localization is planned. Keep new user-visible strings amenable to localization.
 
 ## Cartridge contract and safety
 
 - Read only the root `cartridge.json` manifest for launch identification. Version 1 accepts a non-blank title of at most 100 characters, platform steam (case-insensitive), a positive unsigned 32-bit AppID and a maximum manifest size of 4 KiB.
+- Accept UTF-8 manifests with or without a BOM; count all bytes, including the BOM, toward the 4 KiB limit. Preserve the original title and record equality for revalidation. Use `DisplayTitle` in the UI and tray to collapse control/whitespace and remove invisible formatting, without changing ordinary Unicode letters. Show the fixed Steam AppID before confirmation, including the fixed URI in its tooltip; clear stale target information on ejection, pause, error or a completed attempt. The manifest title is not verified against Steam.
 - Never execute arbitrary commands, scripts, executables or URLs provided by removable media. Construct the fixed Steam URI from the validated AppID. Future platforms must resolve through locally configured, validated launch targets.
 - Physical drive mode is live by default (including double-clicking the published EXE). `--dry-run` disables actual launches. `--test-folder` defaults to dry run unless explicitly overridden by `--live`. Reject conflicting launch flags. Actual launch always requires user confirmation; re-read and validate the cartridge immediately before requesting launch and never launch from a stale prompt.
 - Offer at most one launch attempt per observed insertion. Do not rearm on pause/resume alone. Never terminate a running game automatically when its disk is removed.
@@ -79,13 +81,14 @@ Use this backlog to retain the product discussions across coding sessions. The e
 - [x] Validation of P0/P1: PR CI passed; maintainer passed the Windows desktop simulation before the diagnostic-only follow-up, built a local standalone EXE, verified folder dry-run with a single logged request and duplicate-instance rejection.
 - [x] Initial empty-reader check: Windows 11 recognized A:; live physical monitoring was responsive, an audible click occurred roughly every five seconds, and F2 pause stopped it. The front LED was off with no disk inserted. No physical media or real game launch was tested.
 - [ ] Investigate whether the reader/driver reports actual insertion and ejection via `WM_DEVICECHANGE` or another media-change notification before replacing polling. Test with physical media, measure click/LED behavior and record the exact reader model; retain a conservative fallback. Consider a configurable poll interval in settings if notifications are unreliable.
-- [ ] P2 compatibility: accept UTF-8 BOM with size limit preserved, sanitize untrusted display titles and show AppID before confirmation. Optional media description failure handling was already implemented in P0/P1.
+- [x] P2 compatibility (PR #2): UTF-8 BOM with size limit preserved, safe title display and AppID preview implemented with regression tests. Windows CI and maintainer's local WPF dry-run check passed, including stale cartridge rejection. Optional media description failure handling was already implemented in P0/P1. Physical media validation remains pending.
 - [ ] P3 release/CI: assembly-derived displayed version, packaging smoke check, dependency/action pinning and CI concurrency.
 - [ ] P4 maintainability: English/Italian resources, exporter edge cases, license decision, Windows session-ending behavior and tooling as appropriate.
 
 - [ ] Test insertion, ejection, reinsertion and swaps using the actual USB floppy reader. Test valid cartridges, blank disks, unreadable disks and malformed manifests.
 - [ ] Complete motor/LED and readiness checks with real media, including blank/unformatted disks. Do not assume the empty-reader click identifies a specific mechanical part or proves media compatibility.
-- [ ] Validate an actual Steam launch on Windows 11 with explicit confirmation; verify that the window returns to the tray and that the running game is unaffected by ejection.
+- [x] Validate an actual Steam launch on Windows 11 with explicit confirmation using `--test-folder ... --live`: the maintainer successfully launched No Man's Sky (AppID 275850) and confirmed that closing the game leaves the consumed cartridge state intact.
+- [ ] Validate the full physical live-launch workflow, tray return and that physical ejection does not affect a running game.
 - [ ] Verify keyboard shortcuts, focus behavior, tray lifecycle and custom window chrome at different DPI scales and window sizes.
 - [ ] Validate the Windows single-file release package and manual semantic-release workflow end to end. Unit test/CI/release configuration exists; verify the workflow results before marking it complete.
 - [ ] Update README with verified hardware/live behavior and a screenshot of the live version. The maintainer explicitly wants to add the public screenshot only once the live version is ready.

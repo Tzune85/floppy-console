@@ -117,6 +117,6 @@ internal sealed class CartridgeMonitor
         catch (Exception ex) when (ex is not OperationCanceledException) { }
         token.ThrowIfCancellationRequested();
         _handled = true;
-        Publish(new(DriveState.Ready, cartridge.Title!, "Cartuccia pronta. Premi Avvia per giocare.", cartridge, media));
+        Publish(new(DriveState.Ready, cartridge.DisplayTitle, "Cartuccia pronta. Premi Avvia per giocare.", cartridge, media));
     }
 }
