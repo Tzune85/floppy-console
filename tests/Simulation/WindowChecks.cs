@@ -14,12 +14,12 @@ using FloppyConsole;
 
 internal static class WindowChecks
 {
-    public static void Run()
+    public static void Run(bool english = false)
     {
         Exception? failure = null;
         var thread = new Thread(() =>
         {
-            try { CheckWindow(); }
+            try { CheckWindow(english); }
             catch (Exception ex) { failure = ex; }
         });
         thread.SetApartmentState(ApartmentState.STA);
@@ -36,7 +36,7 @@ internal static class WindowChecks
         public string? ReadDescription() => inner.ReadDescription();
     }
 
-    private static void CheckWindow()
+    private static void CheckWindow(bool english)
     {
         var temp = Directory.CreateTempSubdirectory("floppy-window-");
         var slot = Path.Combine(temp.FullName, "drive");
@@ -46,8 +46,9 @@ internal static class WindowChecks
         File.WriteAllText(Path.Combine(second, "cartridge.json"),
             """{"version":1,"title":"\u202ePortal\u202c\n","platform":"steam","appId":400}""", new UTF8Encoding(true));
         File.Copy(Path.Combine(AppContext.BaseDirectory, "sample.json"), Path.Combine(disk, "cartridge.json"));
+        UiText.Select(english ? "en" : "it");
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        var options = MonitorOptions.Parse(["--test-folder", slot, "--dry-run"]);
+        var options = MonitorOptions.Parse(["--test-folder", slot, "--dry-run", "--language", english ? "en" : "it"]);
         var probe = new FaultingProbe(new DriveProbe(options));
         var window = new MainWindow(options, new DriveAccess(probe))
         {
@@ -62,7 +63,7 @@ internal static class WindowChecks
         var mode = (Border)window.FindName("ModeBox");
         var modeText = (TextBlock)window.FindName("ModeText");
         var log = (ListBox)window.FindName("LogList");
-        int Requests() => log.Items.Cast<MainWindow.LogEntry>().Count(item => item.Message.Contains("SIMULAZIONE: steam://rungameid/"));
+        int Requests() => log.Items.Cast<MainWindow.LogEntry>().Count(item => item.Message.Contains(UiText.Get("Simulation") + "steam://rungameid/"));
         var visibilityTrace = new List<string>();
         var clock = Stopwatch.StartNew();
         window.IsVisibleChanged += (_, _) => visibilityTrace.Add(
@@ -82,9 +83,13 @@ internal static class WindowChecks
         void Click() => launch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         async Task Exercise()
         {
+            if (!Equals(launch.Content, english ? "Launch" : "Avvia") ||
+                !Equals(((Button)window.FindName("ToggleButton")).Content, english ? "Pause" : "Pausa") ||
+                !Equals(((Button)window.FindName("ExitButton")).Content, english ? "Exit" : "Esci"))
+                throw new Exception("Incorrect language in desktop controls.");
             if (version.Text != "v" + typeof(MainWindow).Assembly.GetName().Version!.ToString(3))
                 throw new Exception("Displayed version does not match the application assembly.");
-            await WaitFor(() => status.Text == "Inserisci un floppy", "empty slot");
+            await WaitFor(() => status.Text == UiText.Get("Insert"), "empty slot");
             if (window.IsVisible || launch.IsEnabled) throw new Exception("Expected idle tray.");
             CheckTarget(null);
             Directory.Move(blank, slot);
@@ -96,7 +101,7 @@ internal static class WindowChecks
             await Task.Delay(2200);
             if (window.IsVisible) throw new Exception("Repeated error prompt for the same disk.");
             Directory.Move(slot, blank);
-            await WaitFor(() => status.Text == "Inserisci un floppy", "blank disk ejection");
+            await WaitFor(() => status.Text == UiText.Get("Insert"), "blank disk ejection");
             if (status.Foreground == window.FindResource("DiskErrorRed"))
                 throw new Exception("Read error color persisted after ejection.");
             Directory.Move(disk, slot);
@@ -129,11 +134,11 @@ internal static class WindowChecks
             if (log.Items.Cast<MainWindow.LogEntry>().Any(item => item.Message.Contains("Audio non disponibile")))
                 throw new Exception("Chime playback failed.");
             Directory.Move(slot, disk);
-            await WaitFor(() => status.Text == "Inserisci un floppy", "ejection");
+            await WaitFor(() => status.Text == UiText.Get("Insert"), "ejection");
             Directory.Move(disk, slot);
             await WaitFor(() => launch.IsEnabled && window.IsVisible, "second insertion");
             Directory.Move(slot, disk);
-            await WaitFor(() => !launch.IsEnabled && status.Text == "Inserisci un floppy", "unconfirmed ejection");
+            await WaitFor(() => !launch.IsEnabled && status.Text == UiText.Get("Insert"), "unconfirmed ejection");
             CheckTarget(null);
             Click();
             if (Requests() != 1 || progress.IsVisible) throw new Exception("Ejected cartridge was actionable.");
@@ -143,7 +148,7 @@ internal static class WindowChecks
             CheckTarget("Steam AppID: 400", "steam://rungameid/400");
             File.WriteAllText(Path.Combine(slot, "cartridge.json"), "{}");
             Click();
-            await WaitFor(() => status.Text == "AVVIO NON RIUSCITO", "changed manifest");
+            await WaitFor(() => status.Text == UiText.Get("LaunchFailed"), "changed manifest");
             if (!window.IsVisible || launch.IsEnabled || Requests() != 1) throw new Exception("Stale prompt launched.");
             CheckTarget(null);
         }
@@ -162,7 +167,13 @@ internal static class WindowChecks
                     Console.Error.WriteLine($"{entry.Time} {entry.Message}");
                 failure = ex;
             }
-            finally { ((Button)window.FindName("ExitButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
+            finally
+            {
+                // The same idempotent cleanup is used by Windows session ending.
+                window.PrepareExit();
+                window.PrepareExit();
+                ((Button)window.FindName("ExitButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
         };
         try { app.Run(); }
         finally { temp.Delete(recursive: true); }
@@ -197,7 +208,7 @@ internal static class WindowChecks
             CheckHit(button.PointToScreen(new Point(button.ActualWidth / 2, button.ActualHeight / 2)), 1); // HTCLIENT
 
         maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        await WaitFor(() => window.WindowState == WindowState.Maximized && (string)maximize.ToolTip == "Ripristina", "maximize");
+        await WaitFor(() => window.WindowState == WindowState.Maximized && (string)maximize.ToolTip == UiText.Get("Restore"), "maximize");
         maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await WaitFor(() => window.WindowState == WindowState.Normal, "restore");
         SendMessage(hwnd, 0x00A3 /* WM_NCLBUTTONDBLCLK */, 2, ScreenPoint(caption));

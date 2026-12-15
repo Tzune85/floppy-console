@@ -1,6 +1,7 @@
 <Window x:Class="FloppyConsole.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:FloppyConsole"
         Title="Floppy Console" Width="816" Height="558" MinWidth="520" MinHeight="460"
         Icon="/FloppyConsole;component/Assets/floppy-console.ico"
         WindowStartupLocation="CenterScreen" Background="#101736" Foreground="#F4F2DA"
@@ -80,10 +81,10 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="MinimizeButton" Style="{StaticResource CaptionButton}" Content="{StaticResource MinimizeGlyph}"
-                            ToolTip="Riduci a icona" Click="Minimize_Click" />
+                            ToolTip="{x:Static local:UiText.Minimize}" Click="Minimize_Click" />
                     <Button x:Name="MaximizeButton" Style="{StaticResource MaximizeRestoreButton}" Click="MaximizeRestore_Click" />
                     <Button x:Name="CloseButton" Style="{StaticResource CaptionButton}" Content="{StaticResource CloseGlyph}"
-                            ToolTip="Nascondi nella tray" Click="Close_Click" />
+                            ToolTip="{x:Static local:UiText.HideToTray}" Click="Close_Click" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" IsHitTestVisible="False">
                     <Image Width="18" Height="18" Source="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -130,15 +131,15 @@
                     <Image Width="96" Height="96" Source="{StaticResource Diskette}"
                            RenderOptions.EdgeMode="Aliased" Focusable="False" />
                     <StackPanel Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="CARTUCCIA" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Aqua}" />
-                        <TextBlock x:Name="StatusText" Text="PRONTO" Margin="0,6,0,0" FontSize="27" LineHeight="30"
+                        <TextBlock Text="{x:Static local:UiText.CartridgeLabel}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Aqua}" />
+                        <TextBlock x:Name="StatusText" Text="{x:Static local:UiText.InitialReady}" Margin="0,6,0,0" FontSize="27" LineHeight="30"
                                    MaxHeight="90" FontWeight="Bold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Foreground="{StaticResource Amber}" />
                         <TextBlock x:Name="LaunchTargetText" Visibility="Collapsed" Foreground="{StaticResource Muted}"
                                    FontSize="13" Margin="0,4,0,0" FlowDirection="LeftToRight"
                                    AutomationProperties.Name="Steam AppID" />
                         <TextBlock x:Name="BootProgress" Visibility="Collapsed" Foreground="{StaticResource Aqua}"
-                                   Margin="0,6,0,0" FontSize="14" FontWeight="Bold" AutomationProperties.Name="Preparazione avvio" />
+                                   Margin="0,6,0,0" FontSize="14" FontWeight="Bold" AutomationProperties.Name="{x:Static local:UiText.BootAutomation}" />
                     </StackPanel>
                 </Grid>
                 <Border Grid.Row="1" Background="#19294F" Padding="12,7" BorderThickness="0,1,0,0" BorderBrush="#415982">
@@ -157,7 +158,7 @@
         <Grid Grid.Row="3" Margin="24,18,24,16">
             <Border BorderThickness="1" BorderBrush="#6389A2" Margin="0,8,0,0" Padding="3">
                 <Border BorderThickness="1" BorderBrush="#41627F" Padding="9,9,5,6">
-                    <ListBox x:Name="LogList" AutomationProperties.Name="Registro eventi"
+                    <ListBox x:Name="LogList" AutomationProperties.Name="{x:Static local:UiText.LogAutomation}"
                              Background="Transparent" BorderThickness="0" Foreground="#DDE8DC" FontSize="14"
                              HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemContainerStyle>
@@ -178,17 +179,17 @@
                 </Border>
             </Border>
             <Border VerticalAlignment="Top" HorizontalAlignment="Left" Margin="14,0,0,0" Padding="6,0" Background="#101736">
-                <TextBlock Text="REGISTRO EVENTI" FontSize="14" FontWeight="Bold" Foreground="{StaticResource Aqua}" />
+                <TextBlock Text="{x:Static local:UiText.LogLabel}" FontSize="14" FontWeight="Bold" Foreground="{StaticResource Aqua}" />
             </Border>
         </Grid>
 
         <Border Grid.Row="4" Padding="16,5" Background="#19294F" BorderBrush="#577397" BorderThickness="0,1,0,0">
             <DockPanel>
-                <Button x:Name="ExitButton" DockPanel.Dock="Right" Content="Esci" Tag="F10" Click="Exit_Click" AutomationProperties.AcceleratorKey="F10" />
-                <Button x:Name="LaunchButton" DockPanel.Dock="Left" Tag="INVIO" Content="Avvia"
+                <Button x:Name="ExitButton" DockPanel.Dock="Right" Content="{x:Static local:UiText.Exit}" Tag="F10" Click="Exit_Click" AutomationProperties.AcceleratorKey="F10" />
+                <Button x:Name="LaunchButton" DockPanel.Dock="Left" Tag="{x:Static local:UiText.Enter}" Content="{x:Static local:UiText.Launch}"
                         FontWeight="Bold" Background="#314C67" Margin="0,0,8,0"
                         IsDefault="True" IsEnabled="False" Click="Launch_Click" />
-                <Button x:Name="ToggleButton" HorizontalAlignment="Left" Content="Pausa" Tag="F2"
+                <Button x:Name="ToggleButton" HorizontalAlignment="Left" Content="{x:Static local:UiText.Pause}" Tag="F2"
                         Click="Toggle_Click" AutomationProperties.AcceleratorKey="F2" />
             </DockPanel>
         </Border>

@@ -71,7 +71,7 @@ internal sealed class CartridgeMonitor
             if (_lastReaderError != ex.Message)
             {
                 _lastReaderError = ex.Message;
-                Publish(new(DriveState.ReaderError, "ERRORE LETTORE", ex.Message));
+                Publish(new(DriveState.ReaderError, UiText.Get("ReaderError"), ex.Message));
             }
             return;
         }
@@ -83,11 +83,11 @@ internal sealed class CartridgeMonitor
             if (_absentCount == 2 && _handled)
             {
                 _handled = false;
-                Publish(new(DriveState.Ejected, "CARTUCCIA ESPULSA", "Rimozione rilevata."));
+                Publish(new(DriveState.Ejected, UiText.Get("Ejected"), UiText.Get("RemovalDetected")));
             }
             if (!_handled && !_waitingReported)
             {
-                Publish(new(DriveState.Waiting, "Inserisci un floppy"));
+                Publish(new(DriveState.Waiting, UiText.Get("Insert")));
                 _waitingReported = true;
             }
             return;
@@ -96,7 +96,7 @@ internal sealed class CartridgeMonitor
         _absentCount = 0;
         _waitingReported = false;
         if (_handled) return;
-        Publish(new(DriveState.Reading, "LETTURA CARTUCCIA", "Supporto rilevato."));
+        Publish(new(DriveState.Reading, UiText.Get("Reading"), UiText.Get("MediaDetected")));
         Cartridge cartridge;
         try
         {
@@ -107,7 +107,7 @@ internal sealed class CartridgeMonitor
         {
             token.ThrowIfCancellationRequested();
             _handled = true;
-            Publish(new(DriveState.DiskError, "DISK READ ERROR", ex.Message + " — espellere e reinserire per riprovare."));
+            Publish(new(DriveState.DiskError, "DISK READ ERROR", ex.Message + UiText.Get("RetryRead")));
             return;
         }
 
@@ -117,6 +117,6 @@ internal sealed class CartridgeMonitor
         catch (Exception ex) when (ex is not OperationCanceledException) { }
         token.ThrowIfCancellationRequested();
         _handled = true;
-        Publish(new(DriveState.Ready, cartridge.DisplayTitle, "Cartuccia pronta. Premi Avvia per giocare.", cartridge, media));
+        Publish(new(DriveState.Ready, cartridge.DisplayTitle, UiText.Get("CartridgeReady"), cartridge, media));
     }
 }

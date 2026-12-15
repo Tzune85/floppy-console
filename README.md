@@ -19,7 +19,7 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 - Live launching by default for physical drives, with an explicit dry-run option and a simulated drive for development without floppy hardware. The development UI shows a `DRY RUN` badge only when actual launching is disabled; normal live mode has no badge.
 - Physical drive status, including media format/capacity when reported by Windows.
 
-**Experimental:** the Windows desktop workflow, local standalone EXE in folder dry-run mode, single-instance protection and empty USB reader polling/pause have been checked. The maintainer also successfully launched No Man's Sky through Steam using a simulated cartridge folder in live mode, and confirmed the launcher retained the consumed cartridge state after the game closed. Physical floppy insertion, reading and ejection still need validation. The current UI is in Italian.
+**Experimental:** the Windows desktop workflow, local standalone EXE in folder dry-run mode, single-instance protection and empty USB reader polling/pause have been checked. The maintainer also successfully launched No Man's Sky through Steam using a simulated cartridge folder in live mode, and confirmed the launcher retained the consumed cartridge state after the game closed. Physical floppy insertion, reading and ejection still need validation. The development launcher supports Italian (default) and English via `--language en` or `--language it`. Technical DOS-style labels such as `DRY RUN`, `DISK READ ERROR` and `Steam AppID` remain shared. Windows/.NET exception details may follow the system language.
 
 The stability, testability and cartridge compatibility changes in the development source are not yet included in the published v0.1.0 package.
 
@@ -172,6 +172,7 @@ Replace `A:` with the actual drive letter if needed. Only drives classified as r
 | `--test-folder <path>` | Simulate media insertion/ejection using a folder (dry run by default) |
 | `--live` | Explicitly enable actual Steam launch requests after confirmation |
 | `--dry-run` | Log the request without actually launching Steam |
+| `--language it` / `--language en` | Select Italian (default) or English for this process |
 
 Choose either a physical drive or a simulated folder, not both. `--live` and `--dry-run` are mutually exclusive. Automated tests explicitly use dry run. The release executable uses the same runtime options as development builds; no separate build mode is needed. The launch animation represents preparation of the request, not the game's actual loading progress. Steam handles game startup.
 
@@ -205,6 +206,7 @@ dotnet build .\src\FloppyConsole
 dotnet test .\tests\UnitTests
 dotnet run --project .\tests\Simulation
 dotnet run --project .\tests\Simulation -- --window
+dotnet run --project .\tests\Simulation -- --window --english
 ```
 
 Deterministic unit tests also exercise individual monitor polls, injected reader failures and fake launch requests without accessing Steam. The simulation check covers the sample cartridge, a second game, invalid AppIDs, duplicate prompt suppression, ejection/reinsertion and media descriptions. It also reports whether an immediate swap was observed. The window check requires a Windows desktop and exercises the tray, confirmation button, animation, chime playback request and return to the tray in dry run. Do not interact with the application while the automated desktop check is running; manual interaction can change window visibility and invalidate the check. Failure diagnostics include window state, request count, visibility transitions and event log.
@@ -247,8 +249,8 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [x] Initial empty USB reader check: A: recognized, polling activity and pause observed.
 - [x] Compatibility fixes (P2, PR #2): UTF-8 BOM, safe title display and AppID before confirmation; CI and local WPF dry-run check passed.
 - [x] Release/CI improvements (P3, PR #3): assembly version, package smoke check, pinned actions/SDK policy, CI concurrency and npm lockfile implemented. Local Windows desktop test, extracted package smoke check (0.0.1), npm ci and explicit release-tool version check passed. CI passed at 55a28b6; post-merge manual release preview remains pending.
-- [ ] Validate the updated manual release workflow with a dry run on main (no publication).
-- [ ] Maintainability (P4): localization, exporter edge cases, license decision and tooling.
+- [x] Validate the updated manual release workflow with a dry run on main (run 49616518087 passed; predicted v0.1.1, tag creation and publication skipped).
+- [ ] Maintainability (P4): Italian/English launcher resources, session-ending cleanup, exporter edge cases and tooling; validation pending. License selection requires maintainer approval.
 - [ ] Validate physical media insertion/reading/ejection, unformatted disks and media-change notifications; minimize mechanical polling.
 - [x] Validate live Steam launching from a simulated cartridge folder (No Man's Sky, Windows 11).
 - [ ] Validate live launch and ejection with a physical floppy, including keeping a running game open.
@@ -256,7 +258,7 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [ ] Publish and verify the downloadable Windows package.
 - [x] Standalone PowerShell Steam cartridge exporter (initial Windows multi-library test passed).
 - [ ] Cartridge Manager: integrated Steam library discovery, cartridge creation and read-back verification.
-- [ ] Persistent settings, optional Windows startup and English/Italian localization.
+- [ ] Persistent settings, optional Windows startup and a persistent language selector (launcher already supports process-level IT/EN in development).
 - [ ] Per-cartridge artwork and printable floppy labels.
 - [ ] Optional support for other launchers using locally configured launch targets.
 - [ ] Optional 3D-printable reader mount/enclosure (hardware measurements required).

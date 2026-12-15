@@ -21,11 +21,11 @@ Floppy Console turns physical 3.5-inch floppy disks into game cartridges for mod
 - Preserve the established DOS-inspired visual identity: navy backgrounds, aqua accents, amber cartridge title, cream pixel-art wordmark, Consolas text and square borders.
 - Display the application assembly version, not a hardcoded UI label. Development builds use the project baseline; packaging overrides it with the semantic-release version.
 - Keep the custom dark title bar, application/tray icon, tagline and keyboard shortcut footer. Preserve window dragging, resizing, maximize/restore, keyboard access and DPI behavior.
-- Start in the notification area; show the launch prompt on a valid insertion. Respect Windows focus restrictions. Closing the window hides it; F10 exits.
+- Start in the notification area; show the launch prompt on a valid insertion. Respect Windows focus restrictions. Closing the window hides it; F10 exits. Windows session ending uses the same idempotent cancellation/tray cleanup without waiting for native I/O; never block logoff or terminate games.
 - Enter confirms launch, F2 pauses/resumes monitoring. Preserve explicit confirmation, short block animation, launch chime and distinct disk-error feedback.
 - Show the `DRY RUN` badge only when real launching is disabled. Normal live mode has no badge; do not make a status label look like a clickable control.
 - Avoid cosmetic effects that compromise readability or responsiveness. Keep artwork crisp. Preserve the existing visual hierarchy instead of duplicating the wordmark in the title bar.
-- The current UI is Italian; English/Italian localization is planned. Keep new user-visible strings amenable to localization.
+- The launcher supports Italian (default) and English with `--language it|en`; choose the culture once before creating windows/workers. Keep app-owned UI and error strings in both `UiStrings.resx` and `UiStrings.en.resx`. DOS technical labels, the brand and manifest values remain language-neutral. Persistent language selection belongs to future settings.
 
 ## Cartridge contract and safety
 
@@ -53,6 +53,7 @@ dotnet build .\src\FloppyConsole
 dotnet test .\tests\UnitTests
 dotnet run --project .\tests\Simulation
 dotnet run --project .\tests\Simulation -- --window
+dotnet run --project .\tests\Simulation -- --window --english
 ```
 
 - Run the build and simulation checks before and after relevant changes. The window check requires a Windows desktop; do not interact with the window while the automated check runs. Use its failure diagnostics to distinguish visibility problems from launch-count failures.
@@ -84,8 +85,8 @@ Use this backlog to retain the product discussions across coding sessions. The e
 - [ ] Investigate whether the reader/driver reports actual insertion and ejection via `WM_DEVICECHANGE` or another media-change notification before replacing polling. Test with physical media, measure click/LED behavior and record the exact reader model; retain a conservative fallback. Consider a configurable poll interval in settings if notifications are unreliable.
 - [x] P2 compatibility (PR #2): UTF-8 BOM with size limit preserved, safe title display and AppID preview implemented with regression tests. Windows CI and maintainer's local WPF dry-run check passed, including stale cartridge rejection. Optional media description failure handling was already implemented in P0/P1. Physical media validation remains pending.
 - [x] P3 release/CI (PR #3): assembly-derived displayed version, extracted-package smoke check, verified action SHA pins, stable SDK policy, CI concurrency and npm lockfile implemented. Maintainer passed local desktop simulation, package smoke check (0.0.1), npm ci and explicit release-tool version check. CI passed at 55a28b6.
-- [ ] Validate the updated manual release preview on main after merging P3, keeping dry_run enabled. No publication until explicitly requested by the maintainer.
-- [ ] P4 maintainability: English/Italian resources, exporter edge cases, license decision, Windows session-ending behavior and tooling as appropriate.
+- [x] Updated manual release preview on main passed (run 49616518087, semantic-release 25.0.9 predicted 0.1.1; tag and publication skipped). Node 20 action-runtime and punycode deprecation warnings are non-blocking; review later. No publication until explicitly requested by the maintainer.
+- [ ] P4 maintainability: IT/EN resource localization, Windows session-ending cleanup, exporter edge cases and `.editorconfig`; validation pending. License choice is deferred for maintainer approval.
 
 - [ ] Test insertion, ejection, reinsertion and swaps using the actual USB floppy reader. Test valid cartridges, blank disks, unreadable disks and malformed manifests.
 - [ ] Complete motor/LED and readiness checks with real media, including blank/unformatted disks. Do not assume the empty-reader click identifies a specific mechanical part or proves media compatibility.
@@ -124,7 +125,7 @@ Acceptance: a user can select an installed Steam game, create its cartridge, ver
 - [ ] Allow users to select the reader/drive letter and retain their choice. Preserve command-line options and dry-run testing.
 - [ ] Add opt-in startup with Windows and background/tray behavior settings; no unsolicited startup registration.
 - [ ] Provide sound and animation settings (enable/disable), retaining the existing 8-bit feedback by default.
-- [ ] Add English and Italian localization, including settings, prompts, errors, tray menus and keyboard shortcut labels.
+- [ ] Persist language selection in settings and localize future manager/settings UI. The current launcher uses IT/EN resources for prompts, app-owned errors, tray menus and keyboard labels; validate both local desktop modes.
 - [ ] Add a visual drive-status LED reflecting real reading activity and a subtle blinking cursor after the latest event. Avoid misleading activity indicators.
 - [ ] Consider optional fullscreen mode (F11), gamepad-friendly navigation and Steam Big Picture integration. Preserve normal window and keyboard behavior.
 
