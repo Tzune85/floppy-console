@@ -116,7 +116,7 @@ cartridges/
 
 The output is UTF-8 without a BOM and follows the version 1 cartridge format. Duplicate AppIDs in the selected libraries are consolidated and existing output files are not overwritten. New manifests are staged and renamed only after the write succeeds. The entire `cartridges/` directory is ignored by Git. No games are copied, no network requests are made, and no floppy is written automatically. Copy the desired `cartridge.json` to the root of a floppy yourself.
 
-The script uses Steam's installed-state flag and checks the installation directory. Steam app manifests can also represent tools, runtimes or dedicated servers; review the exported files before using them. Other launchers are not supported yet. The exporter has been manually verified on Windows across three Steam libraries: 21 manifests generated with no reported errors. A No Man's Sky manifest was also checked in the launcher. Broader edge-case testing remains pending.
+The script uses Steam's installed-state flag and checks the installation directory. Steam app manifests can also represent tools, runtimes or dedicated servers; review the exported files before using them. Other launchers are not supported yet. The exporter has been manually verified on Windows across three Steam libraries: 21 manifests generated with no reported errors. A No Man's Sky manifest was also checked in the launcher. P4 exporter regression fixtures passed in CI and locally, and the maintainer repeated real discovery across three Steam libraries with 21 manifests created and zero failures.
 
 ## Try it without a floppy drive
 
@@ -259,7 +259,7 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [x] Compatibility fixes (P2, PR #2): UTF-8 BOM, safe title display and AppID before confirmation; CI and local WPF dry-run check passed.
 - [x] Release/CI improvements (P3, PR #3): assembly version, package smoke check, pinned actions/SDK policy, CI concurrency and npm lockfile implemented. Local Windows desktop test, extracted package smoke check (0.0.1), npm ci and explicit release-tool version check passed. CI passed at 55a28b6.
 - [x] Validate the updated manual release workflow with a dry run on main (run 49616518087 passed; predicted v0.1.1, tag creation and publication skipped).
-- [ ] Maintainability (P4): Italian/English launcher resources, session-ending cleanup, exporter edge cases and tooling; CI passed at b54078f before the license/funding follow-up. Final validation pending.
+- [x] Maintainability (P4, PR #4): Italian/English launcher resources, session-ending cleanup, exporter edge cases and tooling. CI passed at 2dbc4b6 (run 49632699604), including packaging with the license. Maintainer passed both local WPF desktop modes, Windows PowerShell exporter fixtures, real Steam discovery across C:, D: and E: (21 manifests created, zero failures), and a Windows logoff/login test with the standalone launcher in the tray. Logoff completed promptly and the launcher was no longer running after login. Logoff during an active native disk read or launch was not tested.
 - [x] GNU GPL v3.0 license and optional community funding configured.
 - [ ] Validate physical media insertion/reading/ejection, unformatted disks and media-change notifications; minimize mechanical polling.
 - [x] Validate live Steam launching from a simulated cartridge folder (No Man's Sky, Windows 11).
