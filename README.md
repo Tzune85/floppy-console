@@ -236,7 +236,7 @@ For local package testing only (no GitHub publication):
 .\scripts\Publish-Release.ps1 -Version 0.1.0
 ```
 
-The archive is created under `dist/`, which is ignored by Git. Remove the existing versioned staging directory explicitly before rebuilding the same version. CI passed for PR #1 (Windows build, unit tests including nine new regression tests, and monitor integration simulation). The maintainer also passed the local WPF desktop check before the diagnostic-only follow-up commit, built and exercised the standalone EXE in folder dry-run mode, checked duplicate-instance rejection, and confirmed that pausing stops the empty reader's periodic click. The initial semantic-release preview passed. Version v0.1.0 is published with a downloadable Windows x64 package; validation of the downloaded release asset and physical floppy/live Steam testing remain pending.
+The archive is created under `dist/`, which is ignored by Git. Remove the existing versioned staging directory explicitly before rebuilding the same version. CI passed for PR #1 (Windows build, unit tests including nine new regression tests, and monitor integration simulation). The maintainer also passed the local WPF desktop check before the diagnostic-only follow-up commit, built and exercised the standalone EXE in folder dry-run mode, checked duplicate-instance rejection, and confirmed that pausing stops the empty reader's periodic click. CI and the maintainer's Windows desktop dry-run check also passed for PR #2, including safe title rendering, BOM support, AppID preview and stale cartridge rejection. The initial semantic-release preview passed. Version v0.1.0 is published with a downloadable Windows x64 package; validation of the downloaded release asset and physical floppy/live Steam testing remain pending.
 
 ## Roadmap
 
@@ -245,7 +245,7 @@ The archive is created under `dist/`, which is ignored by Git. Remove the existi
 - [x] Steam manifest support and folder simulation.
 - [x] Monitor stability and testability (P0/P1, PR #1).
 - [x] Initial empty USB reader check: A: recognized, polling activity and pause observed.
-- [ ] Compatibility fixes (P2): UTF-8 BOM, safe title display and AppID before confirmation implemented; pending CI and local WPF validation.
+- [x] Compatibility fixes (P2, PR #2): UTF-8 BOM, safe title display and AppID before confirmation; CI and local WPF dry-run check passed.
 - [ ] Release/CI improvements (P3): assembly version, packaging smoke test and CI hardening.
 - [ ] Maintainability (P4): localization, exporter edge cases, license decision and tooling.
 - [ ] Validate physical media insertion/reading/ejection, unformatted disks and media-change notifications; minimize mechanical polling.
