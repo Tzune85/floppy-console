@@ -246,7 +246,8 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [x] Monitor stability and testability (P0/P1, PR #1).
 - [x] Initial empty USB reader check: A: recognized, polling activity and pause observed.
 - [x] Compatibility fixes (P2, PR #2): UTF-8 BOM, safe title display and AppID before confirmation; CI and local WPF dry-run check passed.
-- [ ] Release/CI improvements (P3): assembly version, package smoke check, pinned actions/SDK policy, CI concurrency and npm lockfile implemented. Local Windows desktop test, extracted package smoke check (0.0.1) and npm ci passed. CI passed before the explicit release-check/preview script follow-up; final CI and post-merge manual preview remain pending.
+- [x] Release/CI improvements (P3, PR #3): assembly version, package smoke check, pinned actions/SDK policy, CI concurrency and npm lockfile implemented. Local Windows desktop test, extracted package smoke check (0.0.1), npm ci and explicit release-tool version check passed. CI passed at 55a28b6; post-merge manual release preview remains pending.
+- [ ] Validate the updated manual release workflow with a dry run on main (no publication).
 - [ ] Maintainability (P4): localization, exporter edge cases, license decision and tooling.
 - [ ] Validate physical media insertion/reading/ejection, unformatted disks and media-change notifications; minimize mechanical polling.
 - [x] Validate live Steam launching from a simulated cartridge folder (No Man's Sky, Windows 11).
