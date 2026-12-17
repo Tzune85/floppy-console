@@ -291,7 +291,7 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [ ] Publish and verify the downloadable Windows package.
 - [x] Standalone PowerShell Steam cartridge exporter (initial Windows multi-library test passed).
 - [x] Persistent settings for the reader, language, startup splash, sounds and launch animation.
-- [ ] Verify optional startup at Windows sign-in with the published EXE.
+- [x] The maintainer verified optional Windows startup with the development build and the standalone EXE from a locally built 0.4.0 ZIP.
 - [ ] Cartridge Manager: integrated Steam library discovery, cartridge creation and read-back verification.
 - [ ] Per-cartridge artwork and printable floppy labels.
 - [ ] Optional support for other launchers using locally configured launch targets.

@@ -120,7 +120,7 @@ Physical tests require the maintainer's hardware. Do not block hardware-independ
 
 - [x] Persistent per-user preferences with a DOS settings window accessible via F1, the launcher footer and the tray menu.
 - [x] Select the reader letter for the next start. Preserve CLI overrides and dry-run testing.
-- [ ] Verify opt-in startup with the packaged EXE at Windows sign-in. Registration is implemented and tested with a fake in desktop simulation. Keep further tray behavior settings separate.
+- [x] The maintainer verified opt-in Windows startup with the development build and the standalone EXE extracted from the local 0.4.0 ZIP. After reboot, one responsive instance matched the registered EXE. Desktop simulations use a fake registration.
 - [x] Independent sound, launch animation and splash toggles, all enabled by default.
 - [x] Persist language selection for the next start and localize settings in Italian and English. Desktop simulations passed in both languages. Keep future manager UI bilingual.
 - [ ] Add a visual drive-status LED reflecting real reading activity and a subtle blinking cursor after the latest event. Avoid misleading activity indicators.
