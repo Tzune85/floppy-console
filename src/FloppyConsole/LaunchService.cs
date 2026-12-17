@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -20,11 +21,17 @@ internal sealed class SteamLauncher : ILauncher
 
 internal sealed class LaunchService(DriveAccess access, ILauncher launcher, MonitorOptions options)
 {
+    internal static async Task ValidateAsync(Cartridge expected,
+        Func<CancellationToken, Task<Cartridge>> read, CancellationToken token)
+    {
+        if (await read(token).ConfigureAwait(false) != expected)
+            throw new InvalidDataException(UiText.Get("ChangedCartridge"));
+        token.ThrowIfCancellationRequested();
+    }
+
     public async Task RequestAsync(Cartridge expected, CancellationToken token)
     {
-        if (await access.ReadCartridgeAsync(token).ConfigureAwait(false) != expected)
-            throw new InvalidDataException(UiText.Get("ChangedCartridge"));
-
+        await ValidateAsync(expected, access.ReadCartridgeAsync, token).ConfigureAwait(false);
         // Cancellation is honored until dispatch, never after the irreversible request.
         // A timed-out manifest read cannot launch anything in the background.
         await Task.Run(() =>

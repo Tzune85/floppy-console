@@ -89,4 +89,31 @@
   <data name="InvalidGameId" xml:space="preserve"><value>Enter an AppID from 1 to 4294967295.</value></data>
   <data name="ManifestCopied" xml:space="preserve"><value>JSON copied to clipboard.</value></data>
   <data name="ClipboardFailed" xml:space="preserve"><value>Clipboard unavailable. Try again.</value></data>
+  <data name="Export" xml:space="preserve"><value>Export</value></data>
+  <data name="ExportFolder" xml:space="preserve"><value>EXPORT FOLDER</value></data>
+  <data name="ExportHint" xml:space="preserve"><value>One file per game under Title [AppID]. Existing files are skipped.</value></data>
+  <data name="ExportOne" xml:space="preserve"><value>Selection</value></data>
+  <data name="ExportAll" xml:space="preserve"><value>Entire library</value></data>
+  <data name="Browse" xml:space="preserve"><value>Browse</value></data>
+  <data name="SimFolder" xml:space="preserve"><value>SIMULATED FOLDER</value></data>
+  <data name="PickFolder" xml:space="preserve"><value>Choose a local folder.</value></data>
+  <data name="ReadSlot" xml:space="preserve"><value>Read</value></data>
+  <data name="WriteSlot" xml:space="preserve"><value>Write</value></data>
+  <data name="VerifySlot" xml:space="preserve"><value>Verify</value></data>
+  <data name="WriteTitle" xml:space="preserve"><value>WRITE CARTRIDGE</value></data>
+  <data name="CreatePrompt" xml:space="preserve"><value>Create cartridge.json in this folder?</value></data>
+  <data name="OverwritePrompt" xml:space="preserve"><value>The file already exists. Replace it? Its previous contents will be lost.</value></data>
+  <data name="Overwrite" xml:space="preserve"><value>Replace</value></data>
+  <data name="IoBusy" xml:space="preserve"><value>Working…</value></data>
+  <data name="UnsafeFolder" xml:space="preserve"><value>Use a subfolder on a local fixed drive without links.</value></data>
+  <data name="MissingManifest" xml:space="preserve"><value>No cartridge.json in the simulated folder.</value></data>
+  <data name="ReadBackFailed" xml:space="preserve"><value>The cartridge read back does not match the one written.</value></data>
+  <data name="SeparateFolders" xml:space="preserve"><value>Choose an export folder separate from the simulated floppy.</value></data>
+  <data name="ReadOk" xml:space="preserve"><value>Valid cartridge • {0} • Steam AppID {1}</value></data>
+  <data name="Verified" xml:space="preserve"><value>DRY RUN OK • {0} • {1}</value></data>
+  <data name="WriteOk" xml:space="preserve"><value>Write and read-back successful • Steam AppID {0}</value></data>
+  <data name="ReinsertFolder" xml:space="preserve"><value>Rename and restore the folder for a launch prompt.</value></data>
+  <data name="ExportSummary" xml:space="preserve"><value>Created {0}   Existing {1}   Failed {2}</value></data>
+  <data name="OperationFailed" xml:space="preserve"><value>Operation failed. Check the path and permissions.</value></data>
+  <data name="BadJson" xml:space="preserve"><value>cartridge.json contains invalid JSON.</value></data>
 </root>

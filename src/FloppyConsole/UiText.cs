@@ -52,4 +52,16 @@ public static class UiText
     public static string Refresh => Get(nameof(Refresh));
     public static string CopyManifest => Get(nameof(CopyManifest));
     public static string Close => Get(nameof(Close));
+    public static string Export => Get(nameof(Export));
+    public static string ExportFolder => Get(nameof(ExportFolder));
+    public static string ExportHint => Get(nameof(ExportHint));
+    public static string ExportOne => Get(nameof(ExportOne));
+    public static string ExportAll => Get(nameof(ExportAll));
+    public static string Browse => Get(nameof(Browse));
+    public static string SimFolder => Get(nameof(SimFolder));
+    public static string PickFolder => Get(nameof(PickFolder));
+    public static string ReadSlot => Get(nameof(ReadSlot));
+    public static string WriteSlot => Get(nameof(WriteSlot));
+    public static string VerifySlot => Get(nameof(VerifySlot));
+    public static string WriteTitle => Get(nameof(WriteTitle));
 }

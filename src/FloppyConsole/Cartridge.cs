@@ -16,21 +16,31 @@ internal sealed record Cartridge(
 {
     public static Cartridge Read(string root)
     {
-        var path = Path.Combine(root, "cartridge.json");
+        var bytes = ReadBytes(Path.Combine(root, "cartridge.json"));
+        // Accept an optional UTF-8 BOM, while counting it toward the on-disk limit.
+        int offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? 3 : 0;
+        var result = JsonSerializer.Deserialize<Cartridge>(bytes.AsSpan(offset));
+        if (result is null) throw new InvalidDataException(UiText.Get("InvalidManifest"));
+        result.Validate();
+        return result;
+    }
+
+    internal void Validate()
+    {
+        if (Version != 1 || !ValidTitle(Title) || AppId == 0 ||
+            !string.Equals(Platform, "steam", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException(UiText.Get("InvalidManifest"));
+    }
+
+    internal static byte[] ReadBytes(string path)
+    {
         using var stream = File.OpenRead(path);
         const int maxSize = 4096;
         if (stream.Length > maxSize) throw new InvalidDataException(UiText.Get("ManifestTooLarge"));
         var bytes = new byte[maxSize + 1];
         int count = stream.ReadAtLeast(bytes, bytes.Length, throwOnEndOfStream: false);
         if (count > maxSize) throw new InvalidDataException(UiText.Get("ManifestTooLarge"));
-        // Accept an optional UTF-8 BOM, while counting it toward the on-disk limit.
-        int offset = count >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
-        var result = JsonSerializer.Deserialize<Cartridge>(bytes.AsSpan(offset, count - offset));
-        if (result is null || result.Version != 1 || !ValidTitle(result.Title) ||
-            !string.Equals(result.Platform, "steam", StringComparison.OrdinalIgnoreCase) ||
-            result.AppId == 0)
-            throw new InvalidDataException(UiText.Get("InvalidManifest"));
-        return result;
+        return bytes[..count];
     }
 
     internal static bool ValidTitle(string? title) => !string.IsNullOrWhiteSpace(title) && title.Length <= 100;

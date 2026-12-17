@@ -194,6 +194,99 @@ internal static class WindowChecks
             Console.WriteLine("Passed: F3, Steam search, manual preview, validation, refresh and pending offer.");
         }
 
+        async Task CheckFolderManager()
+        {
+            Press(window, Key.F3);
+            var manager = app.Windows.OfType<ManagerWindow>().Single();
+            await WaitFor(() => manager.WriteButton.IsEnabled, "manager ready to write");
+            static void Push(Button button)
+            {
+                if (!button.IsEnabled || !button.IsVisible) throw new Exception($"Disabled action {button.Name}");
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+            Task Idle() => WaitFor(() => manager.RefreshButton.IsEnabled, "manager operation");
+            var output = Path.Combine(temp.FullName, "exports");
+            Push(manager.ExportButton);
+            manager.ExportPath.Text = output;
+            Push(manager.ExportOneButton);
+            await Idle();
+            if (Cartridge.Read(Path.Combine(output, "Portal [400]")).AppId != 400)
+                throw new Exception("Wrong single export.");
+            manager.Search.Text = "400";
+            Push(manager.ExportButton);
+            Push(manager.ExportAllButton);
+            await Idle();
+            if (Cartridge.Read(Path.Combine(output, "Portal 2 [620]")).AppId != 620 ||
+                !manager.Outcome.Text.StartsWith(string.Format(UiText.Get("ExportSummary"), 1, 1, 0)))
+                throw new Exception("Bulk export skipped filtered games or overwrote an export.");
+            Press(manager, Key.F7);
+            await WaitFor(() => manager.ConfirmWrite.IsVisible, "create confirmation");
+            if (manager.WritePath.Text != Path.Combine(slot, "cartridge.json"))
+                throw new Exception("Missing destination in confirmation.");
+            Press(manager, Key.Escape);
+            if (Directory.Exists(slot)) throw new Exception("Cancel created a cartridge.");
+            Press(manager, Key.F7);
+            await WaitFor(() => manager.ConfirmWrite.IsVisible, "repeat confirmation");
+            Push(manager.ConfirmWrite);
+            await Idle();
+            if (!manager.Outcome.Text.StartsWith(string.Format(UiText.Get("WriteOk"), 400)))
+                throw new Exception("Missing read-back confirmation. " + manager.Outcome.Text);
+            await Task.Delay(1300);
+            if (launch.IsEnabled || status.Text != UiText.Get("Reinsert"))
+                throw new Exception("Writing the slot triggered a launch offer.");
+            Press(manager, Key.F4);
+            Press(manager, Key.F6);
+            await Idle();
+            if (manager.IdInput.Text != "400" || manager.TitleInput.Text != "Portal")
+                throw new Exception("F6 failed to read the simulated slot.");
+            Press(manager, Key.F9);
+            await Idle();
+            if (!manager.Outcome.Text.Contains("steam://rungameid/400") || Requests() != 0)
+                throw new Exception("Incorrect F9 dry run.");
+            var removed = Path.Combine(temp.FullName, "removed");
+            Directory.Move(slot, removed);
+            await WaitFor(() => status.Text == UiText.Get("Insert"), "written slot ejection");
+            Directory.Move(removed, slot);
+            await WaitFor(() => launch.IsEnabled && status.Text == "Portal", "written slot reinsertion");
+            CheckTarget("Steam AppID: 400", "steam://rungameid/400");
+            manager.Search.Text = "";
+            manager.Games.SelectedIndex = 1;
+            Press(manager, Key.F7);
+            await WaitFor(() => manager.ConfirmWrite.IsVisible, "overwrite confirmation");
+            if (manager.WriteWarning.Text != UiText.Get("OverwritePrompt")) throw new Exception("Missing warning.");
+            Push(manager.CancelOperation);
+            if (!launch.IsEnabled || Cartridge.Read(slot).AppId != 400)
+                throw new Exception("Cancel lost the original cartridge or offer.");
+            Press(manager, Key.F7);
+            await WaitFor(() => manager.ConfirmWrite.IsVisible, "second overwrite confirmation");
+            Push(manager.ConfirmWrite);
+            await Idle();
+            if (launch.IsEnabled || Cartridge.Read(slot).AppId != 620 || Requests() != 0)
+                throw new Exception("Overwrite left a stale launch offer or failed.");
+            CheckTarget(null);
+            File.WriteAllText(Path.Combine(slot, "cartridge.json"), "{}");
+            Press(manager, Key.F9);
+            await Idle();
+            if (manager.CopyButton.IsEnabled || manager.PreviewId.ToolTip != null ||
+                manager.Outcome.Text != UiText.Get("InvalidManifest"))
+                throw new Exception("Invalid slot left a stale preview.");
+            Press(manager, Key.F2);
+            await WaitFor(() => status.Text == UiText.Get("Paused"), "pause before manager write");
+            manager.Games.SelectedIndex = 0;
+            Press(manager, Key.F7);
+            await WaitFor(() => manager.ConfirmWrite.IsVisible, "paused writer");
+            Push(manager.ConfirmWrite);
+            await Idle();
+            if (status.Text != UiText.Get("Paused") || Cartridge.Read(slot).AppId != 400)
+                throw new Exception("Writing resumed a paused monitor or failed to repair the slot.");
+            Press(manager, Key.F2);
+            await WaitFor(() => status.Text == UiText.Get("Reinsert"), "resume without new launch");
+            manager.Close();
+            Directory.Move(slot, removed);
+            await WaitFor(() => status.Text == UiText.Get("Insert"), "manager cleanup");
+            Console.WriteLine("Passed: export, cancel, write, read-back, dry-run, reinsertion, overwrite and invalid manifest.");
+        }
+
         async Task CheckStartup(bool tray, bool splash)
         {
             var launcher = new MainWindow(options with { StartInTray = tray },
@@ -244,6 +337,7 @@ internal static class WindowChecks
             Console.WriteLine($"Passed: localized startup splash, animated blocks and auto-close ({duration.ElapsedMilliseconds} ms).");
             await WaitFor(() => status.Text == UiText.Get("Insert"), "empty slot");
             if (!window.IsVisible || launch.IsEnabled) throw new Exception("Expected visible idle launcher.");
+            await CheckFolderManager();
             window.CloseButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (window.IsVisible) throw new Exception("X did not hide the idle launcher.");
             Console.WriteLine("Passed: manual and tray startup with and without splash, X hides the launcher.");

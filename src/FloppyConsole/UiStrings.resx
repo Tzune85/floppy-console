@@ -89,4 +89,31 @@
   <data name="InvalidGameId" xml:space="preserve"><value>Usa un AppID da 1 a 4294967295.</value></data>
   <data name="ManifestCopied" xml:space="preserve"><value>JSON copiato negli appunti.</value></data>
   <data name="ClipboardFailed" xml:space="preserve"><value>Appunti non disponibili. Riprova.</value></data>
+  <data name="Export" xml:space="preserve"><value>Esporta</value></data>
+  <data name="ExportFolder" xml:space="preserve"><value>CARTELLA DI ESPORTAZIONE</value></data>
+  <data name="ExportHint" xml:space="preserve"><value>Un file per gioco in Titolo [AppID]. I file esistenti vengono saltati.</value></data>
+  <data name="ExportOne" xml:space="preserve"><value>Selezione</value></data>
+  <data name="ExportAll" xml:space="preserve"><value>Tutta la libreria</value></data>
+  <data name="Browse" xml:space="preserve"><value>Sfoglia</value></data>
+  <data name="SimFolder" xml:space="preserve"><value>CARTELLA SIMULATA</value></data>
+  <data name="PickFolder" xml:space="preserve"><value>Scegli una cartella locale.</value></data>
+  <data name="ReadSlot" xml:space="preserve"><value>Leggi</value></data>
+  <data name="WriteSlot" xml:space="preserve"><value>Scrivi</value></data>
+  <data name="VerifySlot" xml:space="preserve"><value>Verifica</value></data>
+  <data name="WriteTitle" xml:space="preserve"><value>SCRITTURA CARTUCCIA</value></data>
+  <data name="CreatePrompt" xml:space="preserve"><value>Creare cartridge.json in questa cartella?</value></data>
+  <data name="OverwritePrompt" xml:space="preserve"><value>Il file esiste già. Sostituirlo? Il contenuto precedente andrà perso.</value></data>
+  <data name="Overwrite" xml:space="preserve"><value>Sostituisci</value></data>
+  <data name="IoBusy" xml:space="preserve"><value>Operazione in corso…</value></data>
+  <data name="UnsafeFolder" xml:space="preserve"><value>Usa una sottocartella su disco locale fisso, senza collegamenti.</value></data>
+  <data name="MissingManifest" xml:space="preserve"><value>Nessun cartridge.json nella cartella simulata.</value></data>
+  <data name="ReadBackFailed" xml:space="preserve"><value>La rilettura non corrisponde alla cartuccia scritta.</value></data>
+  <data name="SeparateFolders" xml:space="preserve"><value>Scegli una cartella di esportazione separata dal floppy simulato.</value></data>
+  <data name="ReadOk" xml:space="preserve"><value>Cartuccia valida • {0} • Steam AppID {1}</value></data>
+  <data name="Verified" xml:space="preserve"><value>DRY RUN OK • {0} • {1}</value></data>
+  <data name="WriteOk" xml:space="preserve"><value>Scrittura e rilettura riuscite • Steam AppID {0}</value></data>
+  <data name="ReinsertFolder" xml:space="preserve"><value>Rinomina e ripristina la cartella per il lancio.</value></data>
+  <data name="ExportSummary" xml:space="preserve"><value>Creati {0}   Esistenti {1}   Errori {2}</value></data>
+  <data name="OperationFailed" xml:space="preserve"><value>Operazione non riuscita. Controlla il percorso e i permessi.</value></data>
+  <data name="BadJson" xml:space="preserve"><value>cartridge.json contiene JSON non valido.</value></data>
 </root>

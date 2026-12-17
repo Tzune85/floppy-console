@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:FloppyConsole"
         Title="{x:Static local:UiText.Manager}" Icon="/FloppyConsole;component/Assets/floppy-console.ico"
-        Width="900" Height="570" MinWidth="740" MinHeight="520" WindowStartupLocation="CenterScreen"
+        Width="940" Height="670" MinWidth="760" MinHeight="590" WindowStartupLocation="CenterScreen"
         Background="#101736" Foreground="#F4F2DA" FontFamily="Consolas" FontSize="15"
         UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display"
         PreviewKeyDown="Manager_KeyDown">
@@ -18,6 +18,8 @@
                 <ResourceDictionary Source="CaptionButtons.xaml" />
                 <ResourceDictionary Source="ShortcutButtons.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <SolidColorBrush x:Key="ManagerAqua" Color="#77E1DC" />
+            <SolidColorBrush x:Key="ManagerError" Color="#FF9381" />
             <Style x:Key="Section" TargetType="TextBlock">
                 <Setter Property="FontWeight" Value="Bold" />
                 <Setter Property="FontSize" Value="14" />
@@ -47,154 +49,204 @@
             </Style>
         </ResourceDictionary>
     </Window.Resources>
-    <DockPanel>
-        <DockPanel.Style>
-            <Style TargetType="DockPanel">
-                <Style.Triggers>
-                    <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
-                        <Setter Property="Margin" Value="{x:Static SystemParameters.WindowResizeBorderThickness}" />
-                    </DataTrigger>
-                </Style.Triggers>
-            </Style>
-        </DockPanel.Style>
-        <Border DockPanel.Dock="Top" Background="#0B1022" Height="34" Padding="12,0,7,0"
-                BorderBrush="#577397" BorderThickness="0,0,0,1">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Style="{StaticResource CaptionButton}" Content="{StaticResource MinimizeGlyph}"
-                            ToolTip="{x:Static local:UiText.Minimize}" Click="Minimize_Click" />
-                    <Button Style="{StaticResource MaximizeRestoreButton}" Click="MaximizeRestore_Click" />
-                    <Button Style="{StaticResource CaptionButton}" Content="{StaticResource CloseGlyph}"
-                            ToolTip="{x:Static local:UiText.Close}" Click="Close_Click" />
-                </StackPanel>
-                <Image Width="18" Height="18" Source="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}}"
-                       RenderOptions.BitmapScalingMode="NearestNeighbor" />
-                <TextBlock Text="Floppy Console" FontSize="13" Foreground="#A5B6CE" VerticalAlignment="Center" Margin="9,0,0,0" />
-            </DockPanel>
-        </Border>
-        <DockPanel DockPanel.Dock="Top" Margin="24,16,24,16">
-            <TextBlock Text="{x:Static local:UiText.Manager}" FontWeight="Bold" FontSize="26" Foreground="#FFD56E" />
-            <TextBlock x:Name="VersionText" DockPanel.Dock="Right" Foreground="#A5B6CE" VerticalAlignment="Center" />
-            <StackPanel VerticalAlignment="Center" Margin="16,0">
-                <Border Height="2" Background="#3A7991" />
-                <Border Height="2" Background="#3A7991" Margin="0,3" />
-                <Border Height="2" Background="#3A7991" />
-            </StackPanel>
-        </DockPanel>
-        <Border DockPanel.Dock="Bottom" Background="#19294F" BorderBrush="#577397" BorderThickness="0,1,0,0" Padding="16,6">
-            <DockPanel LastChildFill="False">
-                <Button x:Name="CopyButton" Content="{x:Static local:UiText.CopyManifest}" Tag="F8" IsEnabled="False"
-                        Background="#314C67" FontWeight="Bold" Click="Copy_Click" />
-                <Button x:Name="ManualButton" Content="{x:Static local:UiText.ManualEntry}" Tag="F4" Click="Manual_Click" />
-                <Button x:Name="RefreshButton" Content="{x:Static local:UiText.Refresh}" Tag="F5" Click="Refresh_Click" />
-                <Button DockPanel.Dock="Right" Content="{x:Static local:UiText.Close}" Tag="ESC" IsCancel="True" Click="Close_Click" />
-            </DockPanel>
-        </Border>
-        <Grid Margin="24,0,24,18">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="20" />
-                <ColumnDefinition Width="1.08*" />
-            </Grid.ColumnDefinitions>
-            <DockPanel>
-                <DockPanel DockPanel.Dock="Top">
-                    <TextBlock x:Name="ResultCount" DockPanel.Dock="Right" Foreground="#A5B6CE" FontSize="14" />
-                    <TextBlock Style="{StaticResource Section}" Text="{x:Static local:UiText.SteamCatalog}" />
+    <Grid>
+        <DockPanel x:Name="Workspace">
+            <DockPanel.Style>
+                <Style TargetType="DockPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                            <Setter Property="Margin" Value="{x:Static SystemParameters.WindowResizeBorderThickness}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DockPanel.Style>
+            <Border DockPanel.Dock="Top" Background="#0B1022" Height="34" Padding="12,0,7,0"
+                    BorderBrush="#577397" BorderThickness="0,0,0,1">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource CaptionButton}" Content="{StaticResource MinimizeGlyph}"
+                                ToolTip="{x:Static local:UiText.Minimize}" Click="Minimize_Click" />
+                        <Button Style="{StaticResource MaximizeRestoreButton}" Click="MaximizeRestore_Click" />
+                        <Button Style="{StaticResource CaptionButton}" Content="{StaticResource CloseGlyph}"
+                                ToolTip="{x:Static local:UiText.Close}" Click="Close_Click" />
+                    </StackPanel>
+                    <Image Width="18" Height="18" Source="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}}"
+                           RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                    <TextBlock Text="Floppy Console" FontSize="13" Foreground="#A5B6CE" VerticalAlignment="Center" Margin="9,0,0,0" />
                 </DockPanel>
-                <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
-                    <TextBox x:Name="Search" AutomationProperties.Name="{x:Static local:UiText.SearchSteam}"
-                             MaxLength="100" TextChanged="Search_Changed" />
-                    <TextBlock Text="{x:Static local:UiText.SearchSteam}" Margin="12,0" Foreground="#A5B6CE"
-                               IsHitTestVisible="False" VerticalAlignment="Center">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Text, ElementName=Search}" Value="">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                </Grid>
-                <TextBlock x:Name="ScanWarning" DockPanel.Dock="Bottom" Visibility="Collapsed" Foreground="#FFD56E"
-                           TextWrapping="Wrap" FontSize="13" Margin="0,6,0,0" />
-                <Grid>
-                    <ListBox x:Name="Games" Background="#19294F" BorderBrush="#577397" Padding="3"
-                             AutomationProperties.Name="{x:Static local:UiText.SteamCatalog}" SelectionChanged="Game_Selected"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="Background" Value="Transparent" />
-                                <Setter Property="Foreground" Value="#F4F2DA" />
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="ListBoxItem">
-                                            <Border Background="{TemplateBinding Background}" Padding="9,6">
-                                                <ContentPresenter />
-                                            </Border>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                                <Style.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Background" Value="#304567" />
-                                    </Trigger>
-                                    <Trigger Property="IsSelected" Value="True">
-                                        <Setter Property="Background" Value="#77E1DC" />
-                                        <Setter Property="Foreground" Value="#101736" />
-                                        <Setter Property="FontWeight" Value="Bold" />
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ListBox.ItemContainerStyle>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding AppId}" Margin="8,0,0,0"
-                                               Opacity="0.8" FontSize="13" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding DisplayTitle}" ToolTip="{Binding DisplayTitle}" TextTrimming="CharacterEllipsis" />
-                                </DockPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                    <TextBlock x:Name="EmptyText" Margin="16" TextWrapping="Wrap" Foreground="#A5B6CE" IsHitTestVisible="False" />
-                </Grid>
+            </Border>
+            <DockPanel DockPanel.Dock="Top" Margin="24,12,24,12">
+                <TextBlock Text="{x:Static local:UiText.Manager}" FontWeight="Bold" FontSize="26" Foreground="#FFD56E" />
+                <TextBlock x:Name="VersionText" DockPanel.Dock="Right" Foreground="#A5B6CE" VerticalAlignment="Center" />
+                <StackPanel VerticalAlignment="Center" Margin="16,0">
+                    <Border Height="2" Background="#3A7991" />
+                    <Border Height="2" Background="#3A7991" Margin="0,3" />
+                    <Border Height="2" Background="#3A7991" />
+                </StackPanel>
             </DockPanel>
-            <DockPanel Grid.Column="2">
-                <TextBlock DockPanel.Dock="Top" Text="{x:Static local:UiText.CartridgePreview}" Style="{StaticResource Section}" />
-                <Border DockPanel.Dock="Top" Background="#203464" BorderBrush="#577397" BorderThickness="1" Padding="16,14">
+            <Border DockPanel.Dock="Bottom" Background="#19294F" BorderBrush="#577397" BorderThickness="0,1,0,0" Padding="16,6">
+                <DockPanel LastChildFill="False">
+                    <Button x:Name="ExportButton" Content="{x:Static local:UiText.Export}" Tag="Ctrl+E"
+                            Background="#314C67" FontWeight="Bold" Click="Export_Click" />
+                    <Button x:Name="ManualButton" Content="{x:Static local:UiText.ManualEntry}" Tag="F4" Click="Manual_Click" />
+                    <Button x:Name="RefreshButton" Content="{x:Static local:UiText.Refresh}" Tag="F5" Click="Refresh_Click" />
+                    <Button x:Name="CopyButton" Content="{x:Static local:UiText.CopyManifest}" Tag="F8" IsEnabled="False" Click="Copy_Click" />
+                    <Button DockPanel.Dock="Right" Content="{x:Static local:UiText.Close}" Tag="ESC" IsCancel="True" Click="Close_Click" />
+                </DockPanel>
+            </Border>
+            <Border DockPanel.Dock="Bottom" Margin="24,12" Background="#0B1022" BorderBrush="#577397" BorderThickness="1" Padding="12,8">
+                <StackPanel>
                     <DockPanel>
-                        <Image Width="80" Height="80" Source="{StaticResource Diskette}" RenderOptions.EdgeMode="Aliased" Margin="0,0,16,0" />
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Foreground="#77E1DC" FontWeight="Bold" FontSize="13" Text="STEAM  /  V1" />
-                            <TextBlock x:Name="PreviewTitle" Margin="0,5" FontSize="21" FontWeight="Bold" Foreground="#FFD56E"
-                                       TextWrapping="Wrap" MaxHeight="52" TextTrimming="CharacterEllipsis" />
-                            <TextBlock x:Name="PreviewId" FontSize="14" />
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                            <Button x:Name="PickButton" Tag="..." Content="{x:Static local:UiText.Browse}" Click="Pick_Click" />
+                            <Button x:Name="ReadButton" Tag="F6" Content="{x:Static local:UiText.ReadSlot}" Click="Read_Click" />
+                            <Button x:Name="WriteButton" Tag="F7" Content="{x:Static local:UiText.WriteSlot}" Background="#314C67" Click="Write_Click" />
+                            <Button x:Name="VerifyButton" Tag="F9" Content="{x:Static local:UiText.VerifySlot}" Click="Verify_Click" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{x:Static local:UiText.SimFolder}" Foreground="#77E1DC" FontWeight="Bold" FontSize="14" />
+                            <TextBlock x:Name="SlotPath" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" FontSize="14"
+                                       ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                         </StackPanel>
                     </DockPanel>
-                </Border>
-                <Grid DockPanel.Dock="Top" Margin="0,14">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="118" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Margin="0,0,10,0">
-                        <TextBlock Text="{x:Static local:UiText.GameTitle}" Foreground="#A5B6CE" Margin="0,0,0,4" />
-                        <TextBox x:Name="TitleInput" AutomationProperties.Name="{x:Static local:UiText.GameTitle}" TextChanged="Input_Changed" />
+                    <TextBlock x:Name="Outcome" Margin="0,7,0,0" MinHeight="17" FontSize="14" Foreground="{StaticResource ManagerAqua}"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
+                               AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+            </Border>
+            <Grid x:Name="Editor" Margin="24,0,24,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="1.08*" />
+                </Grid.ColumnDefinitions>
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top">
+                        <TextBlock x:Name="ResultCount" DockPanel.Dock="Right" Foreground="#A5B6CE" FontSize="14" />
+                        <TextBlock Style="{StaticResource Section}" Text="{x:Static local:UiText.SteamCatalog}" />
+                    </DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <TextBox x:Name="Search" AutomationProperties.Name="{x:Static local:UiText.SearchSteam}"
+                                 MaxLength="100" TextChanged="Search_Changed" />
+                        <TextBlock Text="{x:Static local:UiText.SearchSteam}" Margin="12,0" Foreground="#A5B6CE"
+                                   IsHitTestVisible="False" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=Search}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                    <TextBlock x:Name="ScanWarning" DockPanel.Dock="Bottom" Visibility="Collapsed" Foreground="#FFD56E"
+                               TextWrapping="Wrap" FontSize="13" Margin="0,6,0,0" />
+                    <Grid>
+                        <ListBox x:Name="Games" Background="#19294F" BorderBrush="#577397" Padding="3"
+                                 AutomationProperties.Name="{x:Static local:UiText.SteamCatalog}" SelectionChanged="Game_Selected"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="Foreground" Value="#F4F2DA" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border Background="{TemplateBinding Background}" Padding="9,6">
+                                                    <ContentPresenter />
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="#304567" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter Property="Background" Value="#77E1DC" />
+                                            <Setter Property="Foreground" Value="#101736" />
+                                            <Setter Property="FontWeight" Value="Bold" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding AppId}" Margin="8,0,0,0"
+                                                   Opacity="0.8" FontSize="13" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding DisplayTitle}" ToolTip="{Binding DisplayTitle}" TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock x:Name="EmptyText" Margin="16" TextWrapping="Wrap" Foreground="#A5B6CE" IsHitTestVisible="False" />
+                    </Grid>
+                </DockPanel>
+                <DockPanel Grid.Column="2">
+                    <TextBlock DockPanel.Dock="Top" Text="{x:Static local:UiText.CartridgePreview}" Style="{StaticResource Section}" />
+                    <Border DockPanel.Dock="Top" Background="#203464" BorderBrush="#577397" BorderThickness="1" Padding="16,14">
+                        <DockPanel>
+                            <Image Width="80" Height="80" Source="{StaticResource Diskette}" RenderOptions.EdgeMode="Aliased" Margin="0,0,16,0" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Foreground="#77E1DC" FontWeight="Bold" FontSize="13" Text="STEAM  /  V1" />
+                                <TextBlock x:Name="PreviewTitle" Margin="0,5" FontSize="21" FontWeight="Bold" Foreground="#FFD56E"
+                                           TextWrapping="Wrap" MaxHeight="52" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="PreviewId" FontSize="14" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Grid DockPanel.Dock="Top" Margin="0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="118" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,10,0">
+                            <TextBlock Text="{x:Static local:UiText.GameTitle}" Foreground="#A5B6CE" Margin="0,0,0,4" />
+                            <TextBox x:Name="TitleInput" AutomationProperties.Name="{x:Static local:UiText.GameTitle}" TextChanged="Input_Changed" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Steam AppID" Foreground="#A5B6CE" Margin="0,0,0,4" />
+                            <TextBox x:Name="IdInput" AutomationProperties.Name="Steam AppID" TextChanged="Input_Changed" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock DockPanel.Dock="Top" Text="cartridge.json" Style="{StaticResource Section}" />
+                    <TextBlock x:Name="Feedback" DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Foreground="#FFD56E" FontSize="13" MinHeight="16" />
+                    <TextBox x:Name="Manifest" FontSize="14" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                             AutomationProperties.Name="cartridge.json" />
+                </DockPanel>
+            </Grid>
+        </DockPanel>
+        <Grid x:Name="Overlay" Background="#B0080C19" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
+            <Border VerticalAlignment="Center" Width="640" Background="#101736" BorderBrush="#77E1DC" BorderThickness="2" Padding="24,20">
+                <StackPanel>
+                    <TextBlock x:Name="PromptTitle" FontSize="20" FontWeight="Bold" Foreground="#FFD56E" />
+                    <StackPanel x:Name="ExportPanel" Margin="0,16,0,0">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Tag="..." Content="{x:Static local:UiText.Browse}" Click="BrowseExport_Click" />
+                            <TextBox x:Name="ExportPath" AutomationProperties.Name="{x:Static local:UiText.ExportFolder}" />
+                        </DockPanel>
+                        <TextBlock Text="{x:Static local:UiText.ExportHint}" Margin="0,10,0,0" FontSize="14" TextWrapping="Wrap" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1">
-                        <TextBlock Text="Steam AppID" Foreground="#A5B6CE" Margin="0,0,0,4" />
-                        <TextBox x:Name="IdInput" AutomationProperties.Name="Steam AppID" TextChanged="Input_Changed" />
+                    <StackPanel x:Name="WritePanel" Margin="0,16,0,0">
+                        <TextBlock x:Name="WriteGame" FontWeight="Bold" TextWrapping="Wrap" />
+                        <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto" Margin="0,10">
+                            <TextBlock x:Name="WritePath" TextWrapping="Wrap" Foreground="#77E1DC" />
+                        </ScrollViewer>
+                        <TextBlock x:Name="WriteWarning" Foreground="#FFD56E" TextWrapping="Wrap" />
                     </StackPanel>
-                </Grid>
-                <TextBlock DockPanel.Dock="Top" Text="cartridge.json" Style="{StaticResource Section}" />
-                <TextBlock x:Name="Feedback" DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="0,6,0,0"
-                           Foreground="#FFD56E" FontSize="13" MinHeight="16" />
-                <TextBox x:Name="Manifest" FontSize="14" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                         AutomationProperties.Name="cartridge.json" />
-            </DockPanel>
+                    <DockPanel Margin="0,20,0,0" LastChildFill="False">
+                        <Button DockPanel.Dock="Right" x:Name="CancelOperation" Content="{x:Static local:UiText.Cancel}" Tag="ESC" Click="Cancel_Click" />
+                        <Button x:Name="ExportOneButton" Tag="1" Content="{x:Static local:UiText.ExportOne}" Click="ExportOne_Click" />
+                        <Button x:Name="ExportAllButton" Tag="ALL" Content="{x:Static local:UiText.ExportAll}" Click="ExportAll_Click" />
+                        <Button x:Name="ConfirmWrite" Background="#314C67" FontWeight="Bold" Tag="&gt;" Click="ConfirmWrite_Click" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
         </Grid>
-    </DockPanel>
+    </Grid>
 </Window>

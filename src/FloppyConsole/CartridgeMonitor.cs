@@ -32,8 +32,11 @@ internal sealed class CartridgeMonitor
         _clock = clock ?? TimeProvider.System;
     }
 
-    // Only the monitor worker mutates insertion state. Pausing does not rearm.
+    // Pausing does not rearm. The manager may consume the simulated insertion
+    // only after the monitor worker has stopped, before publishing a write.
     public bool Handled => _handled;
+
+    internal void SuppressWrittenInsertion() => _handled = true;
 
     public async Task RunAsync(CancellationToken token, Action<DriveUpdate>? receiver = null)
     {

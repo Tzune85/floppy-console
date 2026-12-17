@@ -131,7 +131,9 @@ Physical tests require the maintainer's hardware. Do not block hardware-independ
 Build a separate management view/window using the same DOS-inspired visual language. Keep the insertion/launch prompt small and focused.
 
 - [x] Discover installed Steam apps across local fixed-drive libraries, with manual title/AppID entry. Tested with isolated VDF/ACF fixtures and local discovery.
-- [x] F3 and the tray open a separate bilingual manager with search by title/AppID, a version 1 cartridge preview and explicit JSON copy. Keep media operations separate until the monitor is coordinated.
+- [x] F3 and the tray open a separate bilingual manager with search by title/AppID, a version 1 cartridge preview and explicit JSON copy.
+- [x] Ctrl+E exports the current preview or the entire Steam library without overwriting existing files.
+- [x] F6 reads, F7 writes with explicit confirmation and read-back, and F9 dry-runs a folder cartridge. Use fixed local subfolders only. The monitored simulation shares DriveAccess, preserves pause state and requires observed removal and reinsertion after a write. Keep physical manager operations pending until implemented and tested with real media.
 - [ ] Read Cartridge: inspect the inserted disk and display its manifest, game title, platform, AppID and validation status.
 - [ ] Write Cartridge: create or update a version 1 manifest on a user-selected removable drive; confirm the destination and any overwrite, then read the written manifest back to verify it. Never silently format a disk.
 - [ ] Test Cartridge: verify manifest readability and validity, with an explicit dry-run launch check. Distinguish a valid manifest from a comprehensive physical-media health test.

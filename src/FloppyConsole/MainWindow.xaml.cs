@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private readonly Forms.NotifyIcon _tray;
     private readonly System.Drawing.Icon _trayIcon;
     private readonly CartridgeMonitor _monitor;
+    private readonly SimulatedSlot? _simulatedSlot;
     private readonly LaunchService _launchService;
     private readonly SoundPlayer _chime;
     private readonly SoundPlayer _diskErrorSound;
@@ -39,6 +40,7 @@ public partial class MainWindow : Window
         _settings = settings ?? new();
         _store = store ?? SettingsStore.Local();
         access ??= new DriveAccess(new DriveProbe(options));
+        if (options.IsSimulation) _simulatedSlot = new SimulatedSlot(options.Root, access, WithMonitorStoppedAsync);
         _monitor = new CartridgeMonitor(options, _ => { }, access);
         _launchService = new LaunchService(access, launcher ?? new SteamLauncher(), options);
         _chime = new SoundPlayer(typeof(MainWindow).Assembly.GetManifestResourceStream("FloppyConsole.Launch.wav")!);
@@ -253,7 +255,7 @@ public partial class MainWindow : Window
             _manager.Activate();
             return;
         }
-        _manager = new ManagerWindow(LoadLibrary);
+        _manager = new ManagerWindow(LoadLibrary, _simulatedSlot);
         _manager.PreviewKeyDown += Window_PreviewKeyDown;
         _manager.Closed += (_, _) => _manager = null;
         _manager.Show();
@@ -279,6 +281,29 @@ public partial class MainWindow : Window
     }
 
     private async void Toggle_Click(object sender, RoutedEventArgs e) => await ToggleMonitorAsync();
+
+    private async Task WithMonitorStoppedAsync(Func<Task> write)
+    {
+        if (_exiting || _launch is not null || !ToggleButton.IsEnabled)
+            throw new InvalidOperationException(UiText.Get("ReaderBusy"));
+        bool resume = _cts is not null;
+        if (resume) await ToggleMonitorAsync();
+        if (_exiting) throw new OperationCanceledException();
+        ToggleButton.IsEnabled = false;
+        try
+        {
+            _monitor.SuppressWrittenInsertion();
+            await write();
+        }
+        finally
+        {
+            if (!_exiting)
+            {
+                ToggleButton.IsEnabled = true;
+                if (resume) StartMonitor();
+            }
+        }
+    }
 
     private async Task ToggleMonitorAsync()
     {

@@ -15,7 +15,7 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 - An optional silent startup splash shows the assembly version and animated blocks for about two seconds. Monitoring starts immediately. Opening the launcher or receiving a cartridge prompt or disk error dismisses the splash early.
 - Press **F1** or choose **Impostazioni** / **Settings** in the tray menu to customize the launcher.
 - Manual startup opens the launcher after the splash, or immediately if the splash is disabled. Windows sign-in leaves it in the notification area. A detected cartridge opens a launch prompt. If Windows prevents focus stealing, the taskbar or tray notification can signal the prompt.
-- Press **F3** to search installed Steam titles and preview a cartridge in the separate DOS-style Cartridge Manager.
+- Press **F3** to search Steam titles, export manifests or read, write and verify a simulated cartridge in the DOS-style Cartridge Manager.
 - Explicit launch confirmation, animated progress blocks and a four-note 8-bit launch chime.
 - Red `DISK READ ERROR` and a descending two-note sound for missing, unreadable or invalid manifests, once per observed insertion.
 - Steam launch support, using a validated AppID.
@@ -95,9 +95,22 @@ Open **Cartucce** / **Cartridges** with **F3** or choose **Cartridge Manager** f
 
 - **F4** starts a manual entry. Enter a title of 1–100 characters and a decimal Steam AppID from 1 to 4294967295. You can also edit a selection. Check the ID yourself, as the manager cannot verify a title against Steam.
 - **F5** refreshes the installed applications. Discovery reads local Steam library and app manifests on fixed drives in the background. It skips linked directories, checks installation folders and lists each AppID once. Steam tools and runtimes may also appear.
-- **F8** copies a valid JSON preview to the clipboard. **Esc** closes the manager.
+- **F8** copies a valid JSON preview to the clipboard. **Esc** cancels an open confirmation or closes the manager.
+- **Ctrl+E** opens the export panel. Choose **Selection** for the current preview, including a manual entry, or **Entire library** for all discovered apps regardless of the search filter. Exports go to `Title [AppID]\cartridge.json` under the displayed folder. The default is `cartridges` beside the executable. When developing, choose the repository's ignored `cartridges` folder to share exports with the PowerShell helper. Existing files are skipped. The result shows created, existing and failed counts.
 
-The manager does not write files, access the floppy drive or launch games. The launcher continues monitoring independently. Use the exporter below for bulk generation.
+### Simulated cartridge
+
+Use **Browse** to choose a folder without changing the launcher's physical drive. If you started with `--test-folder`, the manager uses that same folder automatically. Keep exports separate from the simulated slot. Manager operations use subfolders of local fixed drives only and reject links and junctions. Physical floppy writing is still pending.
+
+| Key | Action |
+| --- | --- |
+| **F6** | Read the folder's root `cartridge.json`, validate it and load its title, Steam AppID and manifest preview. |
+| **F7** | Review the destination, title and AppID. Confirm creation or explicitly approve replacement. The manager stages the file, checks for changes since confirmation and reads it back after writing. |
+| **F9** | Read and revalidate the cartridge in dry run. The result shows the fixed Steam URI. This never dispatches to Steam, even with `--live`. |
+
+Dry run disables game launches. Explicit exports and confirmed writes still create real files. Files larger than 4 KiB are rejected even for replacement. Verification checks the manifest and simulated launch target only. It cannot certify media health or ownership of a game.
+
+When writing the monitored folder, the manager stops polling, clears any old offer and restores the previous monitoring state. A write does not create a launch prompt. Simulate ejection and reinsertion to get one.
 
 ## Generate cartridges from your installed Steam games
 
@@ -139,7 +152,11 @@ In PowerShell, from the repository root, start the application (terminal 1):
 dotnet run --project .\src\FloppyConsole -- --test-folder (Join-Path (Get-Location) "test-drive") --dry-run
 ```
 
-The launcher opens after the optional splash. Add `--tray` to simulate Windows sign-in. In terminal 2, from the same directory, simulate inserting a disk (use fresh folder names if these already exist):
+The launcher opens after the optional splash. Add `--tray` to simulate Windows sign-in. Use fresh folder names if these already exist.
+
+**With Cartridge Manager**, start with `test-drive` absent. Press **F3**, select a game or enter one with **F4**, then press **F7** and confirm. The manager creates the folder. Check it with **F6** and **F9**, close the manager and skip to the ejection and reinsertion commands below.
+
+**With the sample fixture**, simulate an insertion from a second terminal in the same directory:
 
 ```powershell
 New-Item -ItemType Directory .\test-drive-staged
@@ -153,7 +170,7 @@ The window opens with **Cyberpunk 2077** (or the title of your own exported mani
 SIMULAZIONE: steam://rungameid/1091500
 ```
 
-Simulate ejection and reinsertion:
+To simulate ejection and reinsertion, run these commands from the repository root in a second terminal. Wait for the removal event before restoring the folder if the monitor is slow.
 
 ```powershell
 Rename-Item .\test-drive test-drive-off
@@ -255,7 +272,7 @@ powershell -NoProfile -File .\tests\Simulation\Test-SteamExporter.ps1
 
 Deterministic unit tests also exercise individual monitor polls, injected reader failures and fake launch requests without accessing Steam. The simulation check covers the sample cartridge, a second game, invalid AppIDs, duplicate prompt suppression, ejection/reinsertion and media descriptions. It also reports whether an immediate swap was observed.
 
-The window check requires a Windows desktop. It covers manual and tray startup with and without the splash, X to hide and F10 to exit. Cartridge Manager checks use a simulated library and verify that searching, entering a title and refreshing leave a pending offer intact. It verifies the localized splash, block animation, automatic dismissal and early dismissal on a disk error. It also exercises the tray, confirmation button, launch animation, chime playback request and return to the tray in dry run. The settings checks use a temporary file and a fake Windows startup registration. They cover F1, cancel, save, reopen and stale cartridge rejection with the animation disabled. Do not interact with the application while the automated desktop check is running. Manual interaction can change window visibility and invalidate the check. Failure diagnostics include window state, request count, visibility transitions and event log.
+The window check requires a Windows desktop. It covers manual and tray startup with and without the splash, X to hide and F10 to exit. Cartridge Manager checks use a simulated library and verify that searching, entering a title and refreshing leave a pending offer intact. Temporary folders cover single and bulk exports, cancellation, read-back, dry-run verification, reinsertion, overwrite, invalid data and writing while paused. The window check also verifies the localized splash, block animation, automatic dismissal and early dismissal on a disk error. It also exercises the tray, confirmation button, launch animation, chime playback request and return to the tray in dry run. The settings checks use a temporary file and a fake Windows startup registration. They cover F1, cancel, save, reopen and stale cartridge rejection with the animation disabled. Do not interact with the application while the automated desktop check is running. Manual interaction can change window visibility and invalidate the check. Failure diagnostics include window state, request count, visibility transitions and event log.
 
 | Path | Purpose |
 | --- | --- |
@@ -309,7 +326,8 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [x] The maintainer verified optional Windows startup with the development build and the standalone EXE from a locally built 0.4.0 ZIP.
 - [x] Show the launcher on manual startup and keep it in the tray at Windows sign-in with `--tray`.
 - [x] Cartridge Manager with Steam discovery, title/AppID search, manual entry and a JSON preview.
-- [ ] Read, write and verify cartridges in the manager while coordinating access with the monitor.
+- [x] Export individual cartridges or the full Steam library, and read, write and verify a simulated cartridge with monitor coordination.
+- [ ] Extend the manager's read, write and verification workflow to physical floppy drives and validate it with real media.
 - [ ] Per-cartridge artwork and printable floppy labels.
 - [ ] Optional support for other launchers using locally configured launch targets.
 - [ ] Optional 3D-printable reader mount/enclosure (hardware measurements required).
