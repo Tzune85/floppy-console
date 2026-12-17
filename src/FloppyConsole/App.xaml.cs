@@ -35,8 +35,9 @@ public partial class App : Application
                 return;
             }
             _instance = mutex;
-            MainWindow = new MainWindow(options, settings: settings, store: store, settingsLoadFailed: failed);
-            if (settings.Splash) new StartupSplash(MainWindow).Show();
+            var launcher = new MainWindow(options, settings: settings, store: store, settingsLoadFailed: failed);
+            MainWindow = launcher;
+            launcher.PresentStartup();
         }
         catch (Exception ex)
         {

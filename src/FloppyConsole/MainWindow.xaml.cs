@@ -16,6 +16,8 @@ public partial class MainWindow : Window
     private readonly SettingsStore _store;
     private LauncherSettings _settings;
     private SettingsWindow? _settingsWindow;
+    private ManagerWindow? _manager;
+    internal Func<CancellationToken, SteamLibrary> LoadLibrary { get; init; } = token => SteamLibrary.Discover(token);
     private readonly Forms.NotifyIcon _tray;
     private readonly System.Drawing.Icon _trayIcon;
     private readonly CartridgeMonitor _monitor;
@@ -51,6 +53,7 @@ public partial class MainWindow : Window
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add(UiText.Get("Open"), null, (_, _) => Dispatcher.Invoke(ShowWindow));
         menu.Items.Add(UiText.Settings, null, (_, _) => Dispatcher.Invoke(OpenSettings));
+        menu.Items.Add(UiText.Manager, null, (_, _) => Dispatcher.Invoke(OpenManager));
         menu.Items.Add(UiText.Get("Exit"), null, (_, _) => Dispatcher.Invoke(ExitApp));
         var iconUri = new Uri("/FloppyConsole;component/Assets/floppy-console.ico", UriKind.Relative);
         using var iconStream = Application.GetResourceStream(iconUri).Stream;
@@ -66,6 +69,23 @@ public partial class MainWindow : Window
         _tray.BalloonTipClicked += (_, _) => Dispatcher.Invoke(ShowWindow);
         if (settingsLoadFailed) Log(UiText.Get("SettingsLoadFailed"));
         StartMonitor();
+    }
+
+    internal void PresentStartup()
+    {
+        if (!_settings.Splash)
+        {
+            if (!_options.StartInTray) Show();
+            return;
+        }
+
+        var splash = new StartupSplash(this);
+        splash.Closed += (_, _) =>
+        {
+            // A cartridge prompt may already have dismissed the splash.
+            if (!_exiting && !_options.StartInTray && !IsVisible) Show();
+        };
+        splash.Show();
     }
 
     private void StartMonitor()
@@ -211,15 +231,33 @@ public partial class MainWindow : Window
     private async void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        if (Keyboard.Modifiers != ModifierKeys.None || key is not (Key.F1 or Key.F2 or Key.F10)) return;
+        if (Keyboard.Modifiers != ModifierKeys.None || key is not (Key.F1 or Key.F2 or Key.F3 or Key.F10)) return;
         e.Handled = true;
         if (e.IsRepeat) return;
         if (key == Key.F10) ExitApp();
         else if (key == Key.F1) OpenSettings();
+        else if (key == Key.F3) OpenManager();
         else if (ToggleButton.IsEnabled) await ToggleMonitorAsync();
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e) => OpenSettings();
+
+    private void Manager_Click(object sender, RoutedEventArgs e) => OpenManager();
+
+    private void OpenManager()
+    {
+        if (_exiting) return;
+        if (_manager is not null)
+        {
+            if (_manager.WindowState == WindowState.Minimized) SystemCommands.RestoreWindow(_manager);
+            _manager.Activate();
+            return;
+        }
+        _manager = new ManagerWindow(LoadLibrary);
+        _manager.PreviewKeyDown += Window_PreviewKeyDown;
+        _manager.Closed += (_, _) => _manager = null;
+        _manager.Show();
+    }
 
     private void OpenSettings()
     {
@@ -271,9 +309,9 @@ public partial class MainWindow : Window
 
     private bool ShowPrompt()
     {
-        if (_settingsWindow?.IsActive != true) return ShowWindow();
+        if (_settingsWindow?.IsActive != true && _manager?.IsActive != true) return ShowWindow();
 
-        // Enter in the settings window must not become a launch confirmation.
+        // Enter in a secondary window must not become a launch confirmation.
         bool activate = ShowActivated;
         try
         {

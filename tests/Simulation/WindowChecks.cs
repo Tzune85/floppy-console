@@ -67,6 +67,7 @@ internal static class WindowChecks
         var store = new SettingsStore(preferences, startup);
         var window = new MainWindow(options, new DriveAccess(probe), store: store)
         {
+            LoadLibrary = _ => new SteamLibrary([new(1, "Portal", "steam", 400), new(1, "Portal 2", "steam", 620)], 0),
             WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000,
             ShowInTaskbar = false, ShowActivated = false
         };
@@ -152,14 +153,68 @@ internal static class WindowChecks
             Console.WriteLine("Passed: localized settings, cancel, save, reopen, explicit startup opt-in and pending offer.");
         }
 
-        StartupSplash ShowSplash()
+        static void Press(Window source, Key key)
         {
-            var splash = new StartupSplash(window)
+            var shortcut = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(source),
+                Environment.TickCount, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            source.RaiseEvent(shortcut);
+            if (!shortcut.Handled) throw new Exception($"Unhandled shortcut {key}.");
+        }
+
+        async Task CheckManager()
+        {
+            Press(window, Key.F3);
+            var manager = app.Windows.OfType<ManagerWindow>().Single();
+            await WaitFor(() => manager.Games.Items.Count == 2, "load simulated Steam library");
+            window.ManagerButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (app.Windows.OfType<ManagerWindow>().Single() != manager || manager.VersionText.Text != version.Text)
+                throw new Exception("Cartridge Manager was duplicated or displayed the wrong version.");
+            manager.Search.Text = "tal 2";
+            if (manager.Games.Items.Count != 1 || manager.TitleInput.Text != "Portal 2" ||
+                !Equals(manager.PreviewId.ToolTip, "steam://rungameid/620") || !manager.CopyButton.IsEnabled)
+                throw new Exception("Title search did not update the preview.");
+            manager.Search.Text = "400";
+            if (manager.IdInput.Text != "400") throw new Exception("AppID search failed.");
+            manager.Search.Text = "missing";
+            if (manager.CopyButton.IsEnabled || manager.Manifest.Text != "" || manager.PreviewId.ToolTip != null)
+                throw new Exception("Stale cartridge preview after empty search.");
+            Press(manager, Key.F4);
+            manager.TitleInput.Text = "Manual";
+            manager.IdInput.Text = "4294967296";
+            if (manager.CopyButton.IsEnabled || manager.Feedback.Text != UiText.Get("InvalidGameId"))
+                throw new Exception("Invalid AppID accepted.");
+            manager.IdInput.Text = "42";
+            Press(manager, Key.F5);
+            await WaitFor(() => manager.RefreshButton.IsEnabled, "refresh library");
+            if (!manager.CopyButton.IsEnabled || manager.Manifest.Text != Cartridge.FromSteam("Manual", "42")!.ManifestJson())
+                throw new Exception("Refresh lost manual input.");
+            manager.Close();
+            if (!launch.IsEnabled || Requests() != 0) throw new Exception("Manager changed the pending offer.");
+            CheckTarget("Steam AppID: 1091500", "steam://rungameid/1091500");
+            Console.WriteLine("Passed: F3, Steam search, manual preview, validation, refresh and pending offer.");
+        }
+
+        async Task CheckStartup(bool tray, bool splash)
+        {
+            var launcher = new MainWindow(options with { StartInTray = tray },
+                settings: new LauncherSettings { Splash = splash }, store: store)
             {
-                WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000,
+                ShowInTaskbar = false, ShowActivated = false
             };
-            splash.Show();
-            return splash;
+            try
+            {
+                launcher.PresentStartup();
+                if (splash)
+                    await WaitFor(() => !app.Windows.OfType<StartupSplash>().Any(), "sign-in splash dismissal");
+                if (launcher.IsVisible == tray || app.Windows.OfType<StartupSplash>().Any())
+                    throw new Exception($"Incorrect startup visibility for tray={tray}, splash={splash}.");
+            }
+            finally
+            {
+                launcher.PrepareExit();
+                launcher.Close();
+            }
         }
 
         async Task Exercise()
@@ -170,7 +225,11 @@ internal static class WindowChecks
                 throw new Exception("Incorrect language in desktop controls.");
             if (version.Text != "v" + typeof(MainWindow).Assembly.GetName().Version!.ToString(3))
                 throw new Exception("Displayed version does not match the application assembly.");
-            var splash = ShowSplash();
+            await CheckStartup(tray: true, splash: true);
+            await CheckStartup(tray: true, splash: false);
+            await CheckStartup(tray: false, splash: false);
+            window.PresentStartup();
+            var splash = app.Windows.OfType<StartupSplash>().Single();
             var duration = Stopwatch.StartNew();
             if (!splash.IsVisible || splash.ShowActivated || splash.IsActive || splash.ShowInTaskbar ||
                 app.MainWindow != window || splash.VersionText.Text != version.Text ||
@@ -184,9 +243,13 @@ internal static class WindowChecks
                 throw new Exception("Splash closed prematurely or triggered a launch.");
             Console.WriteLine($"Passed: localized startup splash, animated blocks and auto-close ({duration.ElapsedMilliseconds} ms).");
             await WaitFor(() => status.Text == UiText.Get("Insert"), "empty slot");
-            if (window.IsVisible || launch.IsEnabled) throw new Exception("Expected idle tray.");
+            if (!window.IsVisible || launch.IsEnabled) throw new Exception("Expected visible idle launcher.");
+            window.CloseButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (window.IsVisible) throw new Exception("X did not hide the idle launcher.");
+            Console.WriteLine("Passed: manual and tray startup with and without splash, X hides the launcher.");
             CheckTarget(null);
-            var interrupted = ShowSplash();
+            window.PresentStartup();
+            var interrupted = app.Windows.OfType<StartupSplash>().Single();
             Directory.Move(blank, slot);
             await WaitFor(() => status.Text == "DISK READ ERROR" && window.IsVisible, "blank disk error from tray");
             if (interrupted.IsVisible) throw new Exception("Splash remained visible over the disk error.");
@@ -206,6 +269,7 @@ internal static class WindowChecks
             CheckTarget("Steam AppID: 1091500", "steam://rungameid/1091500");
             if (!mode.IsVisible || modeText.Text != "DRY RUN")
                 throw new Exception("Dry-run mode must be clearly indicated.");
+            await CheckManager();
             probe.FailReadiness = true;
             int ReaderErrors() => log.Items.Cast<MainWindow.LogEntry>().Count(item => item.Message == "Simulated reader failure");
             await WaitFor(() => ReaderErrors() == 1, "reader failure with pending offer");
@@ -250,6 +314,7 @@ internal static class WindowChecks
             await WaitFor(() => status.Text == UiText.Get("LaunchFailed"), "changed manifest");
             if (!window.IsVisible || launch.IsEnabled || Requests() != 1) throw new Exception("Stale prompt launched.");
             CheckTarget(null);
+            Press(window, Key.F10);
         }
 
         Exception? failure = null;
@@ -271,7 +336,7 @@ internal static class WindowChecks
                 // The same idempotent cleanup is used by Windows session ending.
                 window.PrepareExit();
                 window.PrepareExit();
-                ((Button)window.FindName("ExitButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (failure is not null) app.Shutdown();
             }
         };
         try { app.Run(); }

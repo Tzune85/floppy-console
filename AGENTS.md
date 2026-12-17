@@ -21,7 +21,7 @@ Floppy Console turns physical 3.5-inch floppy disks into game cartridges for mod
 - Preserve the established DOS-inspired visual identity: navy backgrounds, aqua accents, amber cartridge title, cream pixel-art wordmark, Consolas text and square borders.
 - Display the application assembly version, not a hardcoded UI label. Development builds use the project baseline; packaging overrides it with the semantic-release version.
 - Keep the custom dark title bar, application/tray icon, tagline and keyboard shortcut footer. Preserve window dragging, resizing, maximize/restore, keyboard access and DPI behavior.
-- Start in the notification area with a silent, non-activating splash for about two seconds. Start monitoring immediately and dismiss the splash if the launcher opens. Show the launch prompt on a valid insertion. Respect Windows focus restrictions. Closing the window hides it; F10 exits. Windows session ending uses the same idempotent cancellation/tray cleanup without waiting for native I/O; never block logoff or terminate games.
+- Manual startup opens the launcher after the optional silent, non-activating two-second splash. Explicit Windows sign-in registration passes `--tray` to keep it hidden. Start monitoring immediately and dismiss the splash if the launcher opens. Show the launch prompt on a valid insertion. Respect Windows focus restrictions. Closing the launcher hides it. F10 exits. Windows session ending uses the same idempotent cancellation/tray cleanup without waiting for native I/O. Never block logoff or terminate games.
 - Enter confirms launch, F2 pauses/resumes monitoring. Preserve explicit confirmation, short block animation, launch chime and distinct disk-error feedback.
 - Show the `DRY RUN` badge only when real launching is disabled. Normal live mode has no badge; do not make a status label look like a clickable control.
 - Avoid cosmetic effects that compromise readability or responsiveness. Keep artwork crisp. Preserve the existing visual hierarchy instead of duplicating the wordmark in the title bar.
@@ -130,8 +130,8 @@ Physical tests require the maintainer's hardware. Do not block hardware-independ
 
 Build a separate management view/window using the same DOS-inspired visual language. Keep the insertion/launch prompt small and focused.
 
-- [ ] Discover locally installed Steam games by reading Steam library and app manifests, including additional library folders; provide a manual title/AppID fallback.
-- [ ] Provide a searchable game selection and cartridge preview.
+- [x] Discover installed Steam apps across local fixed-drive libraries, with manual title/AppID entry. Tested with isolated VDF/ACF fixtures and local discovery.
+- [x] F3 and the tray open a separate bilingual manager with search by title/AppID, a version 1 cartridge preview and explicit JSON copy. Keep media operations separate until the monitor is coordinated.
 - [ ] Read Cartridge: inspect the inserted disk and display its manifest, game title, platform, AppID and validation status.
 - [ ] Write Cartridge: create or update a version 1 manifest on a user-selected removable drive; confirm the destination and any overwrite, then read the written manifest back to verify it. Never silently format a disk.
 - [ ] Test Cartridge: verify manifest readability and validity, with an explicit dry-run launch check. Distinguish a valid manifest from a comprehensive physical-media health test.

@@ -42,4 +42,14 @@ public static class UiText
     public static string LaunchAnimation => Get(nameof(LaunchAnimation));
     public static string Save => Get(nameof(Save));
     public static string Cancel => Get(nameof(Cancel));
+    public static string Manager => Get(nameof(Manager));
+    public static string ManagerShortcut => Get(nameof(ManagerShortcut));
+    public static string SteamCatalog => Get(nameof(SteamCatalog));
+    public static string CartridgePreview => Get(nameof(CartridgePreview));
+    public static string GameTitle => Get(nameof(GameTitle));
+    public static string SearchSteam => Get(nameof(SearchSteam));
+    public static string ManualEntry => Get(nameof(ManualEntry));
+    public static string Refresh => Get(nameof(Refresh));
+    public static string CopyManifest => Get(nameof(CopyManifest));
+    public static string Close => Get(nameof(Close));
 }

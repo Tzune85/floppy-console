@@ -40,6 +40,17 @@ public class MonitorOptionsTests
     }
 
     [TestMethod]
+    public void TrayOnlyChangesInitialVisibility()
+    {
+        Assert.IsFalse(MonitorOptions.Parse([]).StartInTray);
+        Assert.AreEqual(MonitorOptions.Parse([]) with { StartInTray = true }, MonitorOptions.Parse(["--tray"]));
+        var folder = MonitorOptions.Parse(["--tray", "--language", "en", "--test-folder", "demo", "--dry-run"]);
+        Assert.IsTrue(folder.StartInTray && folder.IsSimulation && !folder.Live);
+        Assert.ThrowsExactly<ArgumentException>(() => MonitorOptions.Parse(["--tray", "--tray"]));
+        Assert.AreEqual("\"C:\\My Apps\\FloppyConsole.exe\" --tray", WindowsStartup.Command(@"C:\My Apps\FloppyConsole.exe"));
+    }
+
+    [TestMethod]
     public void ExplicitDriveAndLiveModeAreAccepted()
     {
         var options = MonitorOptions.Parse(["--drive", "b:", "--live"]);

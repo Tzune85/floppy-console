@@ -45,7 +45,7 @@
   <data name="InvalidManifest" xml:space="preserve"><value>Manifest non valido: richiesti version 1, title, platform steam e appId positivo.</value></data>
   <data name="TitleUnavailable" xml:space="preserve"><value>Titolo non disponibile</value></data>
   <data name="DriveLetter" xml:space="preserve"><value>Specificare una lettera di unità, per esempio A:.</value></data>
-  <data name="Arguments" xml:space="preserve"><value>Argomenti: [--drive A: | --test-folder percorso] [--live | --dry-run] [--language it|en]</value></data>
+  <data name="Arguments" xml:space="preserve"><value>Argomenti: [--drive A: | --test-folder percorso] [--live | --dry-run] [--language it|en] [--tray]</value></data>
   <data name="ChangedCartridge" xml:space="preserve"><value>La cartuccia è cambiata.</value></data>
   <data name="ReaderBusy" xml:space="preserve"><value>Il lettore è ancora occupato da una precedente operazione.</value></data>
   <data name="ReaderTimeout" xml:space="preserve"><value>Tempo massimo di attesa del lettore superato.</value></data>
@@ -68,4 +68,25 @@
   <data name="SettingsSaveFailed" xml:space="preserve"><value>Salvataggio non riuscito. Controlla i permessi e riprova.</value></data>
   <data name="StartupUnavailable" xml:space="preserve"><value>Avvio con Windows non disponibile.</value></data>
   <data name="StartupFailed" xml:space="preserve"><value>Preferenze salvate. Impossibile modificare l’avvio con Windows.</value></data>
+  <data name="Manager" xml:space="preserve"><value>Cartridge Manager</value></data>
+  <data name="ManagerShortcut" xml:space="preserve"><value>Cartucce</value></data>
+  <data name="SteamCatalog" xml:space="preserve"><value>LIBRERIA STEAM</value></data>
+  <data name="CartridgePreview" xml:space="preserve"><value>ANTEPRIMA CARTUCCIA</value></data>
+  <data name="GameTitle" xml:space="preserve"><value>Titolo</value></data>
+  <data name="SearchSteam" xml:space="preserve"><value>Cerca titolo o AppID</value></data>
+  <data name="ManualEntry" xml:space="preserve"><value>Manuale</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Aggiorna</value></data>
+  <data name="CopyManifest" xml:space="preserve"><value>Copia JSON</value></data>
+  <data name="Close" xml:space="preserve"><value>Chiudi</value></data>
+  <data name="Scanning" xml:space="preserve"><value>Lettura delle librerie Steam…</value></data>
+  <data name="EmptyLibrary" xml:space="preserve"><value>Nessuna app Steam installata trovata. Premi F4 per inserire i dati a mano.</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>Nessun risultato.</value></data>
+  <data name="ScanFailed" xml:space="preserve"><value>Lettura non riuscita. Riprova con F5 o usa F4 per inserire i dati a mano.</value></data>
+  <data name="SkippedFiles" xml:space="preserve"><value>Alcuni file di Steam non sono leggibili.</value></data>
+  <data name="SelectGame" xml:space="preserve"><value>Seleziona un gioco</value></data>
+  <data name="ManualPrompt" xml:space="preserve"><value>Inserisci il titolo e un AppID Steam valido.</value></data>
+  <data name="InvalidGameTitle" xml:space="preserve"><value>Il titolo deve contenere da 1 a 100 caratteri.</value></data>
+  <data name="InvalidGameId" xml:space="preserve"><value>Usa un AppID da 1 a 4294967295.</value></data>
+  <data name="ManifestCopied" xml:space="preserve"><value>JSON copiato negli appunti.</value></data>
+  <data name="ClipboardFailed" xml:space="preserve"><value>Appunti non disponibili. Riprova.</value></data>
 </root>

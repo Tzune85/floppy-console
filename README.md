@@ -14,7 +14,8 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 - DOS-inspired interface with pixel-art diskette, custom title bar, application/tray icon, event log and keyboard shortcuts.
 - An optional silent startup splash shows the assembly version and animated blocks for about two seconds. Monitoring starts immediately. Opening the launcher or receiving a cartridge prompt or disk error dismisses the splash early.
 - Press **F1** or choose **Impostazioni** / **Settings** in the tray menu to customize the launcher.
-- Runs in the Windows notification area and opens a launch prompt when a cartridge is detected. If Windows prevents focus stealing, the taskbar or tray notification can signal the prompt.
+- Manual startup opens the launcher after the splash, or immediately if the splash is disabled. Windows sign-in leaves it in the notification area. A detected cartridge opens a launch prompt. If Windows prevents focus stealing, the taskbar or tray notification can signal the prompt.
+- Press **F3** to search installed Steam titles and preview a cartridge in the separate DOS-style Cartridge Manager.
 - Explicit launch confirmation, animated progress blocks and a four-note 8-bit launch chime.
 - Red `DISK READ ERROR` and a descending two-note sound for missing, unreadable or invalid manifests, once per observed insertion.
 - Steam launch support, using a validated AppID.
@@ -23,12 +24,12 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 
 **Experimental:** the Windows desktop workflow, local standalone EXE in folder dry-run mode, single-instance protection and empty USB reader polling/pause have been checked. The maintainer also successfully launched No Man's Sky through Steam using a simulated cartridge folder in live mode, and confirmed the launcher retained the consumed cartridge state after the game closed. Physical floppy insertion, reading and ejection still need validation. The development launcher supports Italian (default) and English via `--language en` or `--language it`. Technical DOS-style labels such as `DRY RUN`, `DISK READ ERROR` and `Steam AppID` remain shared. Windows/.NET exception details may follow the system language.
 
-The stability, compatibility, release hardening and maintainability changes in the development source are not yet included in the published v0.1.0 package.
+Cartridge Manager and the new manual startup behavior are in development. [v0.4.0](https://github.com/Tzune85/floppy-console/releases/tag/v0.4.0) starts in the notification area on every launch.
 
 ## Download and run
 
 1. Open [GitHub Releases](https://github.com/Tzune85/floppy-console/releases).
-2. Once a release is available, download `FloppyConsole-<version>-win-x64.zip` from its **Assets** section (not the automatically generated source-code archives).
+2. Download `FloppyConsole-<version>-win-x64.zip` from **Assets**.
 3. Extract the ZIP to a writable folder and run `FloppyConsole.exe`.
 
 The ZIP is the portable, self-contained Windows x64 application package. It also contains the Steam cartridge exporter and README. No .NET installation or installer is needed to run the published executable. The GitHub Packages registry (NuGet/npm/container packages) is not used for this desktop application.
@@ -45,7 +46,7 @@ To test actual Steam launching without a reader, pass a generated cartridge fold
 .\FloppyConsole.exe --test-folder "cartridges\Portal [400]" --live
 ```
 
-Replace the example folder with an existing exported cartridge directory. The application starts in the tray; confirm the game in the launch prompt. In the current development build, only one instance is allowed per Windows session. Exit any existing instance from the tray before starting another with different options. The ZIP also includes the Steam cartridge exporter.
+Replace the example folder with an existing exported cartridge directory. Confirm the game in the launch prompt. Only one instance is allowed per Windows session. Exit any existing instance from the tray before starting another with different options.
 
 ## Requirements
 
@@ -88,6 +89,16 @@ A cartridge is a floppy disk containing a file named `cartridge.json` in its roo
 
 In the development build, the manifest must be UTF-8, with or without a UTF-8 BOM. The 4 KiB limit includes the BOM. UTF-16 is not supported. The original title is retained for cartridge validation; visible titles collapse whitespace/control characters and omit invisible Unicode formatting characters (including bidi controls). Titles consisting entirely of removed characters display a fallback label. No executable, shortcut or script is required on the disk. Use the export script below to prepare local manifests; an integrated writer is planned.
 
+## Cartridge Manager
+
+Open **Cartucce** / **Cartridges** with **F3** or choose **Cartridge Manager** from the tray. Type part of a title or a Steam AppID and select an entry to preview its version 1 `cartridge.json`. Hover over the AppID to check the Steam URI.
+
+- **F4** starts a manual entry. Enter a title of 1–100 characters and a decimal Steam AppID from 1 to 4294967295. You can also edit a selection. Check the ID yourself, as the manager cannot verify a title against Steam.
+- **F5** refreshes the installed applications. Discovery reads local Steam library and app manifests on fixed drives in the background. It skips linked directories, checks installation folders and lists each AppID once. Steam tools and runtimes may also appear.
+- **F8** copies a valid JSON preview to the clipboard. **Esc** closes the manager.
+
+The manager does not write files, access the floppy drive or launch games. The launcher continues monitoring independently. Use the exporter below for bulk generation.
+
 ## Generate cartridges from your installed Steam games
 
 From the extracted release folder or repository root in PowerShell:
@@ -128,7 +139,7 @@ In PowerShell, from the repository root, start the application (terminal 1):
 dotnet run --project .\src\FloppyConsole -- --test-folder (Join-Path (Get-Location) "test-drive") --dry-run
 ```
 
-The application starts in the notification area. In terminal 2, from the same directory, simulate inserting a disk (use fresh folder names if these already exist):
+The launcher opens after the optional splash. Add `--tray` to simulate Windows sign-in. In terminal 2, from the same directory, simulate inserting a disk (use fresh folder names if these already exist):
 
 ```powershell
 New-Item -ItemType Directory .\test-drive-staged
@@ -188,7 +199,9 @@ Open **Settings** from the tray, the launcher footer or **F1**. Use **Tab** to m
 
 Preferences are stored in `%LOCALAPPDATA%\FloppyConsole\settings.json`. If this file is invalid, the launcher logs the problem and uses defaults until you save again. The panel shows saved preferences. Command-line options override them for the current process only. Live mode, dry run and simulation paths are never saved.
 
-**Start with Windows** uses a separate per-user Windows Run entry named `FloppyConsole`. It starts the current EXE with no arguments, so the saved physical drive is monitored in live mode even if you enabled this option during a simulation. Game launch still requires confirmation. Disable the option before moving or deleting the EXE, then enable it again from the new location if desired.
+**Start with Windows** uses a separate per-user Windows Run entry named `FloppyConsole`. It starts the current EXE with `--tray`. The saved physical drive is monitored in live mode even if you enabled this option during a simulation. Game launch still requires confirmation.
+
+**Upgrading from v0.4.0 or moving the EXE?** Existing Run entries keep their original command. Disable **Start with Windows** and save, then enable it and save from the new EXE to register its path and `--tray`. Opening the app alone never changes the registration.
 
 ### Launch options
 
@@ -200,6 +213,7 @@ Preferences are stored in `%LOCALAPPDATA%\FloppyConsole\settings.json`. If this 
 | `--live` | Explicitly enable actual Steam launch requests after confirmation |
 | `--dry-run` | Log the request without actually launching Steam |
 | `--language it` / `--language en` | Override the saved language for this process |
+| `--tray` | Keep the launcher in the notification area after the optional splash |
 
 Choose either a physical drive or a simulated folder, not both. `--live` and `--dry-run` are mutually exclusive. Automated tests explicitly use dry run. The release executable uses the same runtime options as development builds; no separate build mode is needed. The launch animation represents preparation of the request, not the game's actual loading progress. Steam handles game startup.
 
@@ -210,8 +224,9 @@ Choose either a physical drive or a simulated folder, not both. `--live` and `--
 | Enter / Avvia | Confirm a ready cartridge |
 | F1 / Impostazioni | Open settings |
 | F2 / Pausa | Pause or resume monitoring |
+| F3 / Cartucce | Open Cartridge Manager |
 | F10 / Esci | Exit the application |
-| Window close | Hide to the notification area |
+| Launcher X | Hide to the notification area and keep monitoring |
 | Tray icon (double-click) | Reopen the window |
 
 ## Security and hardware limitations
@@ -240,7 +255,7 @@ powershell -NoProfile -File .\tests\Simulation\Test-SteamExporter.ps1
 
 Deterministic unit tests also exercise individual monitor polls, injected reader failures and fake launch requests without accessing Steam. The simulation check covers the sample cartridge, a second game, invalid AppIDs, duplicate prompt suppression, ejection/reinsertion and media descriptions. It also reports whether an immediate swap was observed.
 
-The window check requires a Windows desktop. It verifies the localized splash, block animation, automatic dismissal and early dismissal on a disk error. It also exercises the tray, confirmation button, launch animation, chime playback request and return to the tray in dry run. The settings checks use a temporary file and a fake Windows startup registration. They cover F1, cancel, save, reopen and stale cartridge rejection with the animation disabled. Do not interact with the application while the automated desktop check is running. Manual interaction can change window visibility and invalidate the check. Failure diagnostics include window state, request count, visibility transitions and event log.
+The window check requires a Windows desktop. It covers manual and tray startup with and without the splash, X to hide and F10 to exit. Cartridge Manager checks use a simulated library and verify that searching, entering a title and refreshing leave a pending offer intact. It verifies the localized splash, block animation, automatic dismissal and early dismissal on a disk error. It also exercises the tray, confirmation button, launch animation, chime playback request and return to the tray in dry run. The settings checks use a temporary file and a fake Windows startup registration. They cover F1, cancel, save, reopen and stale cartridge rejection with the animation disabled. Do not interact with the application while the automated desktop check is running. Manual interaction can change window visibility and invalidate the check. Failure diagnostics include window state, request count, visibility transitions and event log.
 
 | Path | Purpose |
 | --- | --- |
@@ -269,7 +284,7 @@ For local package testing only (no GitHub publication):
 .\scripts\Publish-Release.ps1 -Version 0.1.0
 ```
 
-The archive is created under `dist/`, which is ignored by Git. The script extracts the ZIP to a temporary directory, verifies the required files and executes the extracted EXE with `--package-check <version>` to check the assembly version, WPF icon and embedded audio resources. The check never monitors a drive, plays audio or launches Steam. A failing check aborts packaging; the failed archive is removed. The smoke check also verifies both Italian and English resources are present. The UI displays the assembly version (local baseline `v0.1.0`, overridden by the package version). Remove the existing versioned staging directory explicitly before rebuilding the same version. CI passed for PR #1 (Windows build, unit tests including nine new regression tests, and monitor integration simulation). The maintainer also passed the local WPF desktop check before the diagnostic-only follow-up commit, built and exercised the standalone EXE in folder dry-run mode, checked duplicate-instance rejection, and confirmed that pausing stops the empty reader's periodic click. CI and the maintainer's Windows desktop dry-run check also passed for PR #2, including safe title rendering, BOM support, AppID preview and stale cartridge rejection. The initial semantic-release preview passed. Version v0.1.0 is published with a downloadable Windows x64 package; validation of the downloaded release asset and the full physical floppy workflow remain pending. A real Steam launch of No Man's Sky from a simulated cartridge folder succeeded on Windows 11.
+The archive is created under `dist/`, which is ignored by Git. The script extracts the ZIP to a temporary directory, verifies the required files and executes the extracted EXE with `--package-check <version>` to check the assembly version, WPF icon and embedded audio resources. The check never monitors a drive, plays audio or launches Steam. A failing check aborts packaging; the failed archive is removed. The smoke check also verifies both Italian and English resources are present. The UI displays the assembly version (local baseline `v0.1.0`, overridden by the package version). Remove the existing versioned staging directory explicitly before rebuilding the same version. CI passed for PR #1 (Windows build, unit tests including nine new regression tests, and monitor integration simulation). The maintainer also passed the local WPF desktop check before the diagnostic-only follow-up commit, built and exercised the standalone EXE in folder dry-run mode, checked duplicate-instance rejection, and confirmed that pausing stops the empty reader's periodic click. CI and the maintainer's Windows desktop dry-run check also passed for PR #2, including safe title rendering, BOM support, AppID preview and stale cartridge rejection. The initial semantic-release preview passed. The manual release workflow published v0.4.0. Validation of the downloaded release asset and the full physical floppy workflow remain pending. A real Steam launch of No Man's Sky from a simulated cartridge folder succeeded on Windows 11.
 
 ## Roadmap
 
@@ -292,7 +307,9 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [x] Standalone PowerShell Steam cartridge exporter (initial Windows multi-library test passed).
 - [x] Persistent settings for the reader, language, startup splash, sounds and launch animation.
 - [x] The maintainer verified optional Windows startup with the development build and the standalone EXE from a locally built 0.4.0 ZIP.
-- [ ] Cartridge Manager: integrated Steam library discovery, cartridge creation and read-back verification.
+- [x] Show the launcher on manual startup and keep it in the tray at Windows sign-in with `--tray`.
+- [x] Cartridge Manager with Steam discovery, title/AppID search, manual entry and a JSON preview.
+- [ ] Read, write and verify cartridges in the manager while coordinating access with the monitor.
 - [ ] Per-cartridge artwork and printable floppy labels.
 - [ ] Optional support for other launchers using locally configured launch targets.
 - [ ] Optional 3D-printable reader mount/enclosure (hardware measurements required).
