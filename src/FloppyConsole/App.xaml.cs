@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace FloppyConsole;
 
@@ -8,7 +9,7 @@ public partial class App : Application
 {
     private Mutex? _instance;
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         // Explicit packaging diagnostics: never create a monitor, tray or launcher.
@@ -19,7 +20,10 @@ public partial class App : Application
         }
         try
         {
-            var options = MonitorOptions.Parse(e.Args);
+            var store = SettingsStore.Local();
+            var (settings, failed) = await Task.Run(store.Load);
+            if (Dispatcher.HasShutdownStarted) return;
+            var options = MonitorOptions.Parse(e.Args, settings);
             UiText.Select(options.Language);
             var mutex = new Mutex(true, @"Local\FloppyConsole", out bool firstInstance);
             if (!firstInstance)
@@ -31,8 +35,8 @@ public partial class App : Application
                 return;
             }
             _instance = mutex;
-            MainWindow = new MainWindow(options);
-            new StartupSplash(MainWindow).Show();
+            MainWindow = new MainWindow(options, settings: settings, store: store, settingsLoadFailed: failed);
+            if (settings.Splash) new StartupSplash(MainWindow).Show();
         }
         catch (Exception ex)
         {

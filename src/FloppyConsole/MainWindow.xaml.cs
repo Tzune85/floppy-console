@@ -13,6 +13,9 @@ namespace FloppyConsole;
 public partial class MainWindow : Window
 {
     private readonly MonitorOptions _options;
+    private readonly SettingsStore _store;
+    private LauncherSettings _settings;
+    private SettingsWindow? _settingsWindow;
     private readonly Forms.NotifyIcon _tray;
     private readonly System.Drawing.Icon _trayIcon;
     private readonly CartridgeMonitor _monitor;
@@ -25,11 +28,14 @@ public partial class MainWindow : Window
     private Task? _worker;
     private bool _exiting;
 
-    internal MainWindow(MonitorOptions options, DriveAccess? access = null, ILauncher? launcher = null)
+    internal MainWindow(MonitorOptions options, DriveAccess? access = null, ILauncher? launcher = null,
+        LauncherSettings? settings = null, SettingsStore? store = null, bool settingsLoadFailed = false)
     {
         InitializeComponent();
         VersionText.Text = AppVersion.Display;
         _options = options;
+        _settings = settings ?? new();
+        _store = store ?? SettingsStore.Local();
         access ??= new DriveAccess(new DriveProbe(options));
         _monitor = new CartridgeMonitor(options, _ => { }, access);
         _launchService = new LaunchService(access, launcher ?? new SteamLauncher(), options);
@@ -44,6 +50,7 @@ public partial class MainWindow : Window
         ModeBox.Visibility = options.Live ? Visibility.Collapsed : Visibility.Visible;
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add(UiText.Get("Open"), null, (_, _) => Dispatcher.Invoke(ShowWindow));
+        menu.Items.Add(UiText.Settings, null, (_, _) => Dispatcher.Invoke(OpenSettings));
         menu.Items.Add(UiText.Get("Exit"), null, (_, _) => Dispatcher.Invoke(ExitApp));
         var iconUri = new Uri("/FloppyConsole;component/Assets/floppy-console.ico", UriKind.Relative);
         using var iconStream = Application.GetResourceStream(iconUri).Stream;
@@ -57,6 +64,7 @@ public partial class MainWindow : Window
         };
         _tray.DoubleClick += (_, _) => Dispatcher.Invoke(ShowWindow);
         _tray.BalloonTipClicked += (_, _) => Dispatcher.Invoke(ShowWindow);
+        if (settingsLoadFailed) Log(UiText.Get("SettingsLoadFailed"));
         StartMonitor();
     }
 
@@ -101,10 +109,10 @@ public partial class MainWindow : Window
             Report(update.Status, update.Message, update.IsDiskReadError);
             if (update.IsDiskReadError)
             {
-                ShowWindow();
+                ShowPrompt();
                 PlaySound(_diskErrorSound);
             }
-            else if (_pending is not null && !ShowWindow())
+            else if (_pending is not null && !ShowPrompt())
                 _tray.ShowBalloonTip(3000, "Floppy Console", _pending.DisplayTitle + " — " + _pending.AppIdLabel, Forms.ToolTipIcon.Info);
         });
     }
@@ -141,6 +149,7 @@ public partial class MainWindow : Window
 
     private void PlaySound(SoundPlayer sound)
     {
+        if (!_settings.Sounds) return;
         try { sound.Play(); }
         catch (Exception ex) { Log(UiText.Get("AudioUnavailable") + ex.Message); }
     }
@@ -153,14 +162,17 @@ public partial class MainWindow : Window
         using var launch = new CancellationTokenSource();
         _launch = launch;
         var token = launch.Token;
-        BootProgress.Visibility = Visibility.Visible;
         try
         {
-            const int blocks = 10;
-            for (int step = 0; step < blocks; step++)
+            if (_settings.LaunchAnimation)
             {
-                BootProgress.Text = UiText.Get("Boot") + new string('█', step + 1) + new string('░', blocks - step - 1);
-                await Task.Delay(90, token);
+                BootProgress.Visibility = Visibility.Visible;
+                const int blocks = 10;
+                for (int step = 0; step < blocks; step++)
+                {
+                    BootProgress.Text = UiText.Get("Boot") + new string('█', step + 1) + new string('░', blocks - step - 1);
+                    await Task.Delay(90, token);
+                }
             }
             // A swap between polls must not launch from a stale prompt.
             await _launchService.RequestAsync(cartridge, token);
@@ -199,11 +211,33 @@ public partial class MainWindow : Window
     private async void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        if (Keyboard.Modifiers != ModifierKeys.None || (key != Key.F2 && key != Key.F10)) return;
+        if (Keyboard.Modifiers != ModifierKeys.None || key is not (Key.F1 or Key.F2 or Key.F10)) return;
         e.Handled = true;
         if (e.IsRepeat) return;
         if (key == Key.F10) ExitApp();
+        else if (key == Key.F1) OpenSettings();
         else if (ToggleButton.IsEnabled) await ToggleMonitorAsync();
+    }
+
+    private void Settings_Click(object sender, RoutedEventArgs e) => OpenSettings();
+
+    private void OpenSettings()
+    {
+        if (_exiting) return;
+        if (_settingsWindow is not null)
+        {
+            _settingsWindow.Activate();
+            return;
+        }
+
+        _settingsWindow = new SettingsWindow(_settings, _store, saved =>
+        {
+            _settings = saved;
+            Log(UiText.Get("SettingsSaved"));
+        });
+        _settingsWindow.PreviewKeyDown += Window_PreviewKeyDown;
+        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow.Show();
     }
 
     private async void Toggle_Click(object sender, RoutedEventArgs e) => await ToggleMonitorAsync();
@@ -233,6 +267,21 @@ public partial class MainWindow : Window
                 Report(UiText.Get("Paused"), UiText.Get("MonitorStopped"));
             }
         }
+    }
+
+    private bool ShowPrompt()
+    {
+        if (_settingsWindow?.IsActive != true) return ShowWindow();
+
+        // Enter in the settings window must not become a launch confirmation.
+        bool activate = ShowActivated;
+        try
+        {
+            ShowActivated = false;
+            Show();
+            return false;
+        }
+        finally { ShowActivated = activate; }
     }
 
     private bool ShowWindow()

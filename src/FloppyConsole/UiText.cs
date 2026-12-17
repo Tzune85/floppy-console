@@ -30,4 +30,16 @@ public static class UiText
     public static string Enter => Get(nameof(Enter));
     public static string Launch => Get(nameof(Launch));
     public static string Pause => Get(nameof(Pause));
+    public static string Settings => Get(nameof(Settings));
+    public static string StartupGroup => Get(nameof(StartupGroup));
+    public static string Reader => Get(nameof(Reader));
+    public static string Language => Get(nameof(Language));
+    public static string Splash => Get(nameof(Splash));
+    public static string StartWithWindows => Get(nameof(StartWithWindows));
+    public static string LoginHint => Get(nameof(LoginHint));
+    public static string FeedbackGroup => Get(nameof(FeedbackGroup));
+    public static string Sounds => Get(nameof(Sounds));
+    public static string LaunchAnimation => Get(nameof(LaunchAnimation));
+    public static string Save => Get(nameof(Save));
+    public static string Cancel => Get(nameof(Cancel));
 }

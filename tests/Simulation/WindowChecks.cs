@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using FloppyConsole;
 
@@ -36,6 +37,17 @@ internal static class WindowChecks
         public string? ReadDescription() => inner.ReadDescription();
     }
 
+    private sealed class FakeStartup : IStartupRegistration
+    {
+        private bool _enabled;
+        public int Writes { get; private set; }
+        public bool Enabled
+        {
+            get => _enabled;
+            set { Writes++; _enabled = value; }
+        }
+    }
+
     private static void CheckWindow(bool english)
     {
         var temp = Directory.CreateTempSubdirectory("floppy-window-");
@@ -50,7 +62,10 @@ internal static class WindowChecks
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var options = MonitorOptions.Parse(["--test-folder", slot, "--dry-run", "--language", english ? "en" : "it"]);
         var probe = new FaultingProbe(new DriveProbe(options));
-        var window = new MainWindow(options, new DriveAccess(probe))
+        var startup = new FakeStartup();
+        var preferences = Path.Combine(temp.FullName, "settings.json");
+        var store = new SettingsStore(preferences, startup);
+        var window = new MainWindow(options, new DriveAccess(probe), store: store)
         {
             WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000,
             ShowInTaskbar = false, ShowActivated = false
@@ -81,6 +96,62 @@ internal static class WindowChecks
                 throw new Exception($"Incorrect launch target: {target.Text}, {target.ToolTip}. " + Snapshot());
         }
         void Click() => launch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        async Task<SettingsWindow> OpenSettings()
+        {
+            window.SettingsButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var dialog = app.Windows.OfType<SettingsWindow>().Single();
+            await WaitFor(() => dialog.LoginChoice.IsEnabled, "read startup setting");
+            return dialog;
+        }
+
+        async Task CheckSettings()
+        {
+            var shortcut = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window),
+                Environment.TickCount, Key.F1) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            window.RaiseEvent(shortcut);
+            if (!shortcut.Handled || app.Windows.OfType<SettingsWindow>().Count() != 1)
+                throw new Exception("F1 did not open settings.");
+            var dialog = await OpenSettings(); // Reuse the same window.
+            if (dialog.Title != (english ? "Settings" : "Impostazioni") || dialog.VersionText.Text != version.Text ||
+                dialog.LanguageChoice.SelectedIndex != 0 || dialog.DriveChoice.SelectedIndex != 0 ||
+                dialog.LoginChoice.IsChecked != false || dialog.SplashChoice.IsChecked != true ||
+                dialog.AnimationChoice.IsChecked != true || dialog.SoundsChoice.IsChecked != true)
+                throw new Exception("Incorrect language or settings defaults.");
+            dialog.LoginChoice.IsChecked = true;
+            dialog.SoundsChoice.IsChecked = false;
+            dialog.CancelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (dialog.IsVisible || File.Exists(preferences) || startup.Writes != 0)
+                throw new Exception("Cancel changed preferences.");
+
+            dialog = await OpenSettings();
+            dialog.DriveChoice.SelectedIndex = 1;
+            dialog.LanguageChoice.SelectedIndex = 1;
+            dialog.SoundsChoice.IsChecked = dialog.SplashChoice.IsChecked = dialog.AnimationChoice.IsChecked = false;
+            dialog.SaveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await WaitFor(() => !dialog.IsVisible, "save settings");
+            var (saved, failed) = await Task.Run(store.Load);
+            if (failed || saved.Drive != 'B' || saved.Language != "en" || saved.Sounds || saved.Splash ||
+                saved.LaunchAnimation || startup.Writes != 0 || !launch.IsEnabled || Requests() != 1)
+                throw new Exception("Preferences were lost or saving changed the pending offer.");
+
+            dialog = await OpenSettings();
+            if (dialog.DriveChoice.SelectedIndex != 1 || dialog.LanguageChoice.SelectedIndex != 1 ||
+                dialog.SoundsChoice.IsChecked != false || dialog.Title != (english ? "Settings" : "Impostazioni"))
+                throw new Exception("Settings were not retained or changed the running language.");
+            dialog.LoginChoice.IsChecked = true;
+            dialog.SaveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await WaitFor(() => !dialog.IsVisible, "opt into simulated Windows startup");
+            if (!startup.Enabled || startup.Writes != 1) throw new Exception("Unexpected Windows startup changes.");
+            dialog = await OpenSettings();
+            if (dialog.LoginChoice.IsChecked != true) throw new Exception("Startup state was not read back.");
+            dialog.LoginChoice.IsChecked = false;
+            dialog.SaveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await WaitFor(() => !dialog.IsVisible, "disable simulated Windows startup");
+            if (startup.Enabled || startup.Writes != 2) throw new Exception("Could not disable Windows startup.");
+            Console.WriteLine("Passed: localized settings, cancel, save, reopen, explicit startup opt-in and pending offer.");
+        }
+
         StartupSplash ShowSplash()
         {
             var splash = new StartupSplash(window)
@@ -171,8 +242,11 @@ internal static class WindowChecks
             await WaitFor(() => launch.IsEnabled && status.Text == "Portal", "new game after unconfirmed ejection");
             if (Requests() != 1) throw new Exception("New cartridge launched without confirmation.");
             CheckTarget("Steam AppID: 400", "steam://rungameid/400");
+            await CheckSettings();
+            CheckTarget("Steam AppID: 400", "steam://rungameid/400");
             File.WriteAllText(Path.Combine(slot, "cartridge.json"), "{}");
             Click();
+            if (progress.IsVisible) throw new Exception("Launch animation was disabled in settings.");
             await WaitFor(() => status.Text == UiText.Get("LaunchFailed"), "changed manifest");
             if (!window.IsVisible || launch.IsEnabled || Requests() != 1) throw new Exception("Stale prompt launched.");
             CheckTarget(null);

@@ -49,4 +49,23 @@
   <data name="ChangedCartridge" xml:space="preserve"><value>La cartuccia è cambiata.</value></data>
   <data name="ReaderBusy" xml:space="preserve"><value>Il lettore è ancora occupato da una precedente operazione.</value></data>
   <data name="ReaderTimeout" xml:space="preserve"><value>Tempo massimo di attesa del lettore superato.</value></data>
+  <data name="Settings" xml:space="preserve"><value>Impostazioni</value></data>
+  <data name="StartupGroup" xml:space="preserve"><value>AL PROSSIMO AVVIO</value></data>
+  <data name="Reader" xml:space="preserve"><value>Lettore floppy</value></data>
+  <data name="Language" xml:space="preserve"><value>Lingua</value></data>
+  <data name="ItalianLanguage" xml:space="preserve"><value>Italiano</value></data>
+  <data name="EnglishLanguage" xml:space="preserve"><value>English</value></data>
+  <data name="Splash" xml:space="preserve"><value>Schermata iniziale</value></data>
+  <data name="StartWithWindows" xml:space="preserve"><value>Avvia con Windows</value></data>
+  <data name="LoginHint" xml:space="preserve"><value>All’accesso usa il lettore fisico in modalità live.</value></data>
+  <data name="FeedbackGroup" xml:space="preserve"><value>SUONI E ANIMAZIONI</value></data>
+  <data name="Sounds" xml:space="preserve"><value>Suoni di avvio gioco ed errore disco</value></data>
+  <data name="LaunchAnimation" xml:space="preserve"><value>Animazione di avvio del gioco</value></data>
+  <data name="Save" xml:space="preserve"><value>Salva</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annulla</value></data>
+  <data name="SettingsLoadFailed" xml:space="preserve"><value>Impossibile leggere le impostazioni. Uso i valori predefiniti.</value></data>
+  <data name="SettingsSaved" xml:space="preserve"><value>Impostazioni salvate.</value></data>
+  <data name="SettingsSaveFailed" xml:space="preserve"><value>Salvataggio non riuscito. Controlla i permessi e riprova.</value></data>
+  <data name="StartupUnavailable" xml:space="preserve"><value>Avvio con Windows non disponibile.</value></data>
+  <data name="StartupFailed" xml:space="preserve"><value>Preferenze salvate. Impossibile modificare l’avvio con Windows.</value></data>
 </root>

@@ -12,7 +12,8 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 
 - Windows 11 desktop application built with C#, .NET 10 and WPF, with no external packages.
 - DOS-inspired interface with pixel-art diskette, custom title bar, application/tray icon, event log and keyboard shortcuts.
-- A silent startup splash shows the assembly version and animated blocks for about two seconds. Monitoring starts immediately. Opening the launcher or receiving a cartridge prompt or disk error dismisses the splash early.
+- An optional silent startup splash shows the assembly version and animated blocks for about two seconds. Monitoring starts immediately. Opening the launcher or receiving a cartridge prompt or disk error dismisses the splash early.
+- Press **F1** or choose **Impostazioni** / **Settings** in the tray menu to customize the launcher.
 - Runs in the Windows notification area and opens a launch prompt when a cartridge is detected. If Windows prevents focus stealing, the taskbar or tray notification can signal the prompt.
 - Explicit launch confirmation, animated progress blocks and a four-note 8-bit launch chime.
 - Red `DISK READ ERROR` and a descending two-note sound for missing, unreadable or invalid manifests, once per observed insertion.
@@ -32,7 +33,7 @@ The stability, compatibility, release hardening and maintainability changes in t
 
 The ZIP is the portable, self-contained Windows x64 application package. It also contains the Steam cartridge exporter and README. No .NET installation or installer is needed to run the published executable. The GitHub Packages registry (NuGet/npm/container packages) is not used for this desktop application.
 
-Double-clicking the executable starts the physical A: monitor in live mode. Actual launching still requires confirmation. To test a physical drive without launching Steam, open PowerShell in the extracted folder:
+Double-clicking the executable starts monitoring the saved physical drive in live mode (A: on first use). Actual launching still requires confirmation. To test a physical drive without launching Steam, open PowerShell in the extracted folder:
 
 ```powershell
 .\FloppyConsole.exe --drive A: --dry-run
@@ -172,16 +173,33 @@ dotnet run --project .\src\FloppyConsole -- --drive A: --live
 
 Replace `A:` with the actual drive letter if needed. Only drives classified as removable by Windows are accepted by the physical monitor.
 
+### Settings
+
+Open **Settings** from the tray, the launcher footer or **F1**. Use **Tab** to move between controls, the arrow keys to select values and **Space** to toggle a checkbox. Press **Enter** to save or **Esc** to discard changes. Monitoring continues while the panel is open.
+
+| Preference | Default | Takes effect |
+| --- | --- | --- |
+| Floppy drive | A: | Next start. Choose a letter from A to Z. The list does not probe any drives. |
+| Language | Italian | Next start. English is also available. |
+| Startup splash | On | Next start |
+| Start with Windows | Off | Next Windows sign-in, only after an explicit change |
+| Game launch and disk error sounds | On | Next sound after saving |
+| Game launch animation | On | Next confirmation after saving. Cartridge revalidation always runs. |
+
+Preferences are stored in `%LOCALAPPDATA%\FloppyConsole\settings.json`. If this file is invalid, the launcher logs the problem and uses defaults until you save again. The panel shows saved preferences. Command-line options override them for the current process only. Live mode, dry run and simulation paths are never saved.
+
+**Start with Windows** uses a separate per-user Windows Run entry named `FloppyConsole`. It starts the current EXE with no arguments, so the saved physical drive is monitored in live mode even if you enabled this option during a simulation. Game launch still requires confirmation. Disable the option before moving or deleting the EXE, then enable it again from the new location if desired.
+
 ### Launch options
 
 | Option | Behavior |
 | --- | --- |
-| No arguments | Monitor A: in live mode |
+| No arguments | Monitor the saved physical drive in live mode (default A:) |
 | `--drive A:` | Select a physical drive (live by default) |
 | `--test-folder <path>` | Simulate media insertion/ejection using a folder (dry run by default) |
 | `--live` | Explicitly enable actual Steam launch requests after confirmation |
 | `--dry-run` | Log the request without actually launching Steam |
-| `--language it` / `--language en` | Select Italian (default) or English for this process |
+| `--language it` / `--language en` | Override the saved language for this process |
 
 Choose either a physical drive or a simulated folder, not both. `--live` and `--dry-run` are mutually exclusive. Automated tests explicitly use dry run. The release executable uses the same runtime options as development builds; no separate build mode is needed. The launch animation represents preparation of the request, not the game's actual loading progress. Steam handles game startup.
 
@@ -190,6 +208,7 @@ Choose either a physical drive or a simulated folder, not both. `--live` and `--
 | Control | Action |
 | --- | --- |
 | Enter / Avvia | Confirm a ready cartridge |
+| F1 / Impostazioni | Open settings |
 | F2 / Pausa | Pause or resume monitoring |
 | F10 / Esci | Exit the application |
 | Window close | Hide to the notification area |
@@ -221,7 +240,7 @@ powershell -NoProfile -File .\tests\Simulation\Test-SteamExporter.ps1
 
 Deterministic unit tests also exercise individual monitor polls, injected reader failures and fake launch requests without accessing Steam. The simulation check covers the sample cartridge, a second game, invalid AppIDs, duplicate prompt suppression, ejection/reinsertion and media descriptions. It also reports whether an immediate swap was observed.
 
-The window check requires a Windows desktop. It verifies the localized splash, block animation, automatic dismissal and early dismissal on a disk error. It also exercises the tray, confirmation button, launch animation, chime playback request and return to the tray in dry run. Do not interact with the application while the automated desktop check is running. Manual interaction can change window visibility and invalidate the check. Failure diagnostics include window state, request count, visibility transitions and event log.
+The window check requires a Windows desktop. It verifies the localized splash, block animation, automatic dismissal and early dismissal on a disk error. It also exercises the tray, confirmation button, launch animation, chime playback request and return to the tray in dry run. The settings checks use a temporary file and a fake Windows startup registration. They cover F1, cancel, save, reopen and stale cartridge rejection with the animation disabled. Do not interact with the application while the automated desktop check is running. Manual interaction can change window visibility and invalidate the check. Failure diagnostics include window state, request count, visibility transitions and event log.
 
 | Path | Purpose |
 | --- | --- |
@@ -271,8 +290,9 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [x] Verify automated CI and manual semantic-release preview.
 - [ ] Publish and verify the downloadable Windows package.
 - [x] Standalone PowerShell Steam cartridge exporter (initial Windows multi-library test passed).
+- [x] Persistent settings for the reader, language, startup splash, sounds and launch animation.
+- [x] The maintainer verified optional Windows startup with the development build and the standalone EXE from a locally built 0.4.0 ZIP.
 - [ ] Cartridge Manager: integrated Steam library discovery, cartridge creation and read-back verification.
-- [ ] Persistent settings, optional Windows startup and a persistent language selector (launcher already supports process-level IT/EN in development).
 - [ ] Per-cartridge artwork and printable floppy labels.
 - [ ] Optional support for other launchers using locally configured launch targets.
 - [ ] Optional 3D-printable reader mount/enclosure (hardware measurements required).
