@@ -363,7 +363,8 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [ ] Verify F6 inspection, overwrite confirmation and F9 dry-run checks on physical media.
 - [ ] Per-cartridge artwork and printable floppy labels.
 - [x] GOG discovery, shared manager and launch target checks using local Windows installer registrations.
-- [ ] Test live GOG launch, automatic insertion and replay with a physical floppy.
+- [x] The maintainer verified a live GOG launch with a physical floppy.
+- [ ] Verify GOG automatic launch on insertion and replay from the tray separately on physical media.
 - [ ] Evaluate other launchers using locally configured launch targets.
 - [ ] Optional 3D-printable reader mount/enclosure (hardware measurements required).
 

@@ -155,7 +155,8 @@ Acceptance: a user can select an installed Steam game, create its cartridge, ver
 ### Phase 5 — Additional platforms and optional features
 
 - [x] Add GOG to the DOS manager, cartridge format, verification and launch flow. Local discovery detected three registered GOG games and verified their executable paths. WPF dry runs cover mixed libraries, GOG writing, reading, verification, automatic launch and replay.
-- [ ] Verify live GOG launch, automatic insertion and replay with a physical floppy.
+- [x] The maintainer verified a live GOG launch with a physical floppy.
+- [ ] Verify GOG automatic launch on insertion and replay from the tray separately on physical media.
 - [ ] Evaluate locally configured launch targets for Epic, standalone games (including Star Citizen) and emulators/ROMs. Do not accept arbitrary executable paths, commands or URLs from a floppy; resolve declarative identifiers through a local allowlist.
 - [ ] Consider local launch history and support for multiple readers, with independent insertion state and no duplicate launches.
 - [x] Maintainer-approved automatic game launch for new insertions only, opt-in through F1 with independent animation and sound preferences. The maintainer verified automatic launch with a physical floppy. WPF dry-run tests cover manual confirmation for a disk already present at startup.
