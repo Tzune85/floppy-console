@@ -6,7 +6,8 @@ namespace FloppyConsole;
 
 // A standalone folder has its own gate. The CLI simulation shares the
 // launcher's gate and stops its monitor only during a confirmed write.
-internal sealed class SimulatedSlot(string root, DriveAccess access, Func<Func<Task>, Task>? withMonitorStopped = null)
+internal sealed class SimulatedSlot(string root, DriveAccess access,
+    Func<Func<Task>, Task>? withMonitorStopped = null, Action? onCommitted = null)
 {
     public string Root { get; } = root;
 
@@ -35,13 +36,17 @@ internal sealed class SimulatedSlot(string root, DriveAccess access, Func<Func<T
         var writeToken = operation.Token;
         Task Commit() => access.RunAsync(() =>
         {
-            FolderCartridges.Write(plan, writeToken);
+            FolderCartridges.Write(plan, writeToken, onCommitted);
             return true;
         }, writeToken);
         try
         {
             if (withMonitorStopped is null) await Commit();
             else await withMonitorStopped(Commit);
+        }
+        catch (TimeoutException ex)
+        {
+            throw new TimeoutException(UiText.Get("WriteTimeout"), ex);
         }
         finally { operation.Cancel(); }
     }

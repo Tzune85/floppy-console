@@ -49,6 +49,7 @@
   <data name="ChangedCartridge" xml:space="preserve"><value>The cartridge has changed.</value></data>
   <data name="ReaderBusy" xml:space="preserve"><value>The drive is still busy with a previous operation.</value></data>
   <data name="ReaderTimeout" xml:space="preserve"><value>Drive operation timed out.</value></data>
+  <data name="WriteTimeout" xml:space="preserve"><value>Timed out. The write may still complete. Read with F6 before retrying.</value></data>
   <data name="Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="StartupGroup" xml:space="preserve"><value>NEXT STARTUP</value></data>
   <data name="Reader" xml:space="preserve"><value>Floppy drive</value></data>

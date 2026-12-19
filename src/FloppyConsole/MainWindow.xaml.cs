@@ -40,8 +40,9 @@ public partial class MainWindow : Window
         _settings = settings ?? new();
         _store = store ?? SettingsStore.Local();
         access ??= new DriveAccess(new DriveProbe(options));
-        if (options.IsSimulation) _simulatedSlot = new SimulatedSlot(options.Root, access, WithMonitorStoppedAsync);
         _monitor = new CartridgeMonitor(options, _ => { }, access);
+        if (options.IsSimulation)
+            _simulatedSlot = new SimulatedSlot(options.Root, access, WithMonitorStoppedAsync, _monitor.SuppressWrittenInsertion);
         _launchService = new LaunchService(access, launcher ?? new SteamLauncher(), options);
         _chime = new SoundPlayer(typeof(MainWindow).Assembly.GetManifestResourceStream("FloppyConsole.Launch.wav")!);
         _diskErrorSound = new SoundPlayer(typeof(MainWindow).Assembly.GetManifestResourceStream("FloppyConsole.DiskError.wav")!);
@@ -290,11 +291,7 @@ public partial class MainWindow : Window
         if (resume) await ToggleMonitorAsync();
         if (_exiting) throw new OperationCanceledException();
         ToggleButton.IsEnabled = false;
-        try
-        {
-            _monitor.SuppressWrittenInsertion();
-            await write();
-        }
+        try { await write(); }
         finally
         {
             if (!_exiting)

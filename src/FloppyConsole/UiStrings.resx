@@ -49,6 +49,7 @@
   <data name="ChangedCartridge" xml:space="preserve"><value>La cartuccia è cambiata.</value></data>
   <data name="ReaderBusy" xml:space="preserve"><value>Il lettore è ancora occupato da una precedente operazione.</value></data>
   <data name="ReaderTimeout" xml:space="preserve"><value>Tempo massimo di attesa del lettore superato.</value></data>
+  <data name="WriteTimeout" xml:space="preserve"><value>Tempo scaduto. La scrittura potrebbe completarsi. Rileggi con F6 prima di riprovare.</value></data>
   <data name="Settings" xml:space="preserve"><value>Impostazioni</value></data>
   <data name="StartupGroup" xml:space="preserve"><value>AL PROSSIMO AVVIO</value></data>
   <data name="Reader" xml:space="preserve"><value>Lettore floppy</value></data>

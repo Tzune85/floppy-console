@@ -32,10 +32,11 @@ internal sealed class CartridgeMonitor
         _clock = clock ?? TimeProvider.System;
     }
 
-    // Pausing does not rearm. The manager may consume the simulated insertion
-    // only after the monitor worker has stopped, before publishing a write.
+    // Pausing does not rearm. Only a committed write consumes a new insertion.
     public bool Handled => _handled;
 
+    // Called by the writer under the shared gate, even if polling has resumed
+    // after a timeout. The next readiness probe cannot pass the gate before this.
     internal void SuppressWrittenInsertion() => _handled = true;
 
     public async Task RunAsync(CancellationToken token, Action<DriveUpdate>? receiver = null)

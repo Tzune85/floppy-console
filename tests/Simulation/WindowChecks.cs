@@ -225,6 +225,28 @@ internal static class WindowChecks
                 throw new Exception("Missing destination in confirmation.");
             Press(manager, Key.Escape);
             if (Directory.Exists(slot)) throw new Exception("Cancel created a cartridge.");
+
+            // Hold polling so a valid insertion between preview and confirmation
+            // cannot be offered until after the conflicting write has failed.
+            Press(manager, Key.F2);
+            await WaitFor(() => status.Text == UiText.Get("Paused"), "pause before conflicting write");
+            Press(manager, Key.F7);
+            await WaitFor(() => manager.ConfirmWrite.IsVisible, "prepare conflicting write");
+            Directory.Move(disk, slot);
+            Push(manager.ConfirmWrite);
+            await Idle();
+            if (manager.Outcome.Text != UiText.Get("ChangedCartridge") || Cartridge.Read(slot).AppId != 1091500)
+                throw new Exception("A conflicting write should leave the inserted cartridge intact.");
+            Press(manager, Key.F2);
+            if (status.Text == UiText.Get("Reinsert"))
+                throw new Exception("Failed write consumed an insertion that had never been offered.");
+            await WaitFor(() => launch.IsEnabled && status.Text == "Cyberpunk 2077", "offer after failed write");
+            CheckTarget("Steam AppID: 1091500", "steam://rungameid/1091500");
+            if (Requests() != 0) throw new Exception("Failed write launched a game.");
+            Directory.Move(slot, disk);
+            await WaitFor(() => status.Text == UiText.Get("Insert"), "ejection after failed write");
+            Console.WriteLine("Passed: a failed write preserves an unoffered insertion.");
+
             Press(manager, Key.F7);
             await WaitFor(() => manager.ConfirmWrite.IsVisible, "repeat confirmation");
             Push(manager.ConfirmWrite);

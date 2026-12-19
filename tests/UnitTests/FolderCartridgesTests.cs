@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -74,6 +75,82 @@ public class FolderCartridgesTests
         Assert.AreEqual(Second, Cartridge.Read(Slot));
         Assert.AreEqual("preserve", File.ReadAllText(Path.Combine(Slot, "other.txt")));
         Assert.AreEqual(2, Directory.GetFiles(Slot).Length);
+    }
+
+    [TestMethod]
+    public async Task RejectedOverwriteDoesNotConsumeAnUnofferedInsertion()
+    {
+        var options = MonitorOptions.Parse(["--test-folder", Slot, "--dry-run"]);
+        var access = new DriveAccess(new DriveProbe(options));
+        var reports = new List<DriveUpdate>();
+        var monitor = new CartridgeMonitor(options, reports.Add, access);
+        var slot = new SimulatedSlot(Slot, access, onCommitted: monitor.SuppressWrittenInsertion);
+        Directory.CreateDirectory(Slot);
+        File.WriteAllText(Manifest, First.ManifestJson());
+        var plan = await slot.PrepareAsync(First, default);
+        File.WriteAllText(Manifest, Second.ManifestJson());
+
+        await Assert.ThrowsExactlyAsync<InvalidDataException>(() => slot.WriteAsync(plan, default));
+        await monitor.PollAsync(default);
+        await monitor.PollAsync(default);
+        Assert.AreEqual(1, reports.FindAll(update => update.State == DriveState.Ready).Count);
+        Assert.AreEqual(Second, reports.Find(update => update.State == DriveState.Ready)?.Ready);
+    }
+
+    [TestMethod]
+    public async Task ReplacementConsumesInsertionEvenWhenReadBackFails()
+    {
+        var options = MonitorOptions.Parse(["--test-folder", Slot, "--dry-run"]);
+        var access = new DriveAccess(new DriveProbe(options));
+        var reports = new List<DriveUpdate>();
+        var monitor = new CartridgeMonitor(options, reports.Add, access);
+        Directory.CreateDirectory(Slot);
+        File.WriteAllText(Manifest, First.ManifestJson());
+        var slot = new SimulatedSlot(Slot, access, onCommitted: () =>
+        {
+            Assert.AreEqual(Second, Cartridge.Read(Slot));
+            monitor.SuppressWrittenInsertion();
+            // Simulate an external change between replacement and read-back.
+            File.WriteAllText(Manifest, First.ManifestJson());
+        });
+        var plan = await slot.PrepareAsync(Second, default);
+        var error = await Assert.ThrowsExactlyAsync<InvalidDataException>(() => slot.WriteAsync(plan, default));
+        Assert.AreEqual(UiText.Get("ReadBackFailed"), error.Message);
+        await monitor.PollAsync(default);
+        Assert.IsEmpty(reports);
+    }
+
+    [TestMethod]
+    public async Task TimedOutWriteSuppressesInsertionBeforeNextProbe()
+    {
+        var options = MonitorOptions.Parse(["--test-folder", Slot, "--dry-run"]);
+        var access = new DriveAccess(new DriveProbe(options), TimeSpan.FromSeconds(1));
+        var reports = new List<DriveUpdate>();
+        var monitor = new CartridgeMonitor(options, reports.Add, access);
+        var published = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var slot = new SimulatedSlot(Slot, access, onCommitted: () =>
+        {
+            published.TrySetResult();
+            release.Task.GetAwaiter().GetResult();
+            monitor.SuppressWrittenInsertion();
+        });
+        var plan = await slot.PrepareAsync(First, default);
+        Task poll;
+        try
+        {
+            var write = slot.WriteAsync(plan, default);
+            await published.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var error = await Assert.ThrowsExactlyAsync<TimeoutException>(() => write);
+            Assert.AreEqual(UiText.Get("WriteTimeout"), error.Message);
+            poll = monitor.PollAsync(default);
+            Assert.IsFalse(poll.IsCompleted);
+        }
+        finally { release.TrySetResult(); }
+
+        await poll;
+        Assert.IsEmpty(reports);
+        Assert.AreEqual(First, Cartridge.Read(Slot));
     }
 
     [TestMethod]

@@ -68,7 +68,7 @@ internal static class FolderCartridges
 
     // Recheck the exact bytes that were present when the overwrite was offered.
     // A new file is always published by a non-overwriting rename.
-    internal static void Write(WritePlan plan, CancellationToken token)
+    internal static void Write(WritePlan plan, CancellationToken token, Action? onCommitted = null)
     {
         token.ThrowIfCancellationRequested();
         var root = CheckFolder(plan.Root);
@@ -93,6 +93,8 @@ internal static class FolderCartridges
             if (plan.Original is null) File.Move(temporary, plan.Destination);
             else File.Replace(temporary, plan.Destination, null);
             staged = false;
+            // The file is now visible, even if read-back fails or the caller stopped waiting.
+            onCommitted?.Invoke();
             if (Read(root) != game) throw new InvalidDataException(UiText.Get("ReadBackFailed"));
         }
         finally

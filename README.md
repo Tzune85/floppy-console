@@ -110,7 +110,9 @@ Use **Browse** to choose a folder without changing the launcher's physical drive
 
 Dry run disables game launches. Explicit exports and confirmed writes still create real files. Files larger than 4 KiB are rejected even for replacement. Verification checks the manifest and simulated launch target only. It cannot certify media health or ownership of a game.
 
-When writing the monitored folder, the manager stops polling, clears any old offer and restores the previous monitoring state. A write does not create a launch prompt. Simulate ejection and reinsertion to get one.
+When writing the monitored folder, the manager stops polling, clears any old offer and restores the previous monitoring state. A write that fails or is canceled before the file is created or replaced leaves a previously unoffered insertion eligible for a prompt. Once the file is published, the monitor requires ejection and reinsertion even if read-back fails.
+
+If a write times out, Windows may still finish it. The next probe waits for the writer to release the shared drive lock. Use **F6** to check the file before retrying.
 
 ## Generate cartridges from your installed Steam games
 
