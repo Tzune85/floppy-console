@@ -22,7 +22,9 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 - Live launching by default for physical drives, with an explicit dry-run option and a simulated drive for development without floppy hardware. The development UI shows a `DRY RUN` badge only when actual launching is disabled; normal live mode has no badge.
 - Physical drive status, including media format/capacity when reported by Windows.
 
-**Experimental:** the Windows desktop workflow, local standalone EXE in folder dry-run mode, single-instance protection and empty USB reader polling/pause have been checked. The maintainer also successfully launched No Man's Sky through Steam using a simulated cartridge folder in live mode, and confirmed the launcher retained the consumed cartridge state after the game closed. Physical floppy insertion, reading and ejection still need validation. The development launcher supports Italian (default) and English via `--language en` or `--language it`. Technical DOS-style labels such as `DRY RUN`, `DISK READ ERROR` and `Steam AppID` remain shared. Windows/.NET exception details may follow the system language.
+**Experimental hardware support.** The maintainer wrote a cartridge to a physical floppy on drive A:, ejected and reinserted it, then confirmed that the game could be launched again from the tray with the disk still inserted. This check covers one reader and disk. Overwriting an existing cartridge and handling damaged or unformatted media still need hardware testing.
+
+The development launcher supports Italian (default) and English via `--language en` or `--language it`. Technical DOS-style labels such as `DRY RUN`, `DISK READ ERROR` and `Steam AppID` remain shared. Windows/.NET exception details may follow the system language.
 
 Cartridge Manager and the new manual startup behavior are in development. [v0.4.0](https://github.com/Tzune85/floppy-console/releases/tag/v0.4.0) starts in the notification area on every launch.
 
@@ -320,7 +322,8 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [x] Validate the updated manual release workflow with a dry run on main (run 49616518087 passed; predicted v0.1.1, tag creation and publication skipped).
 - [x] Maintainability (P4, PR #4): Italian/English launcher resources, session-ending cleanup, exporter edge cases and tooling. CI passed at 2dbc4b6 (run 49632699604), including packaging with the license. Maintainer passed both local WPF desktop modes, Windows PowerShell exporter fixtures, real Steam discovery across C:, D: and E: (21 manifests created, zero failures), and a Windows logoff/login test with the standalone launcher in the tray. Logoff completed promptly and the launcher was no longer running after login. Logoff during an active native disk read or launch was not tested.
 - [x] GNU GPL v3.0 license and optional community funding configured.
-- [ ] Validate physical media insertion/reading/ejection, unformatted disks and media-change notifications; minimize mechanical polling.
+- [x] Write a physical cartridge, eject and reinsert it, then manually launch again from the tray with the disk still inserted.
+- [ ] Test disk swaps, unformatted disks and media-change notifications. Minimize mechanical polling.
 - [x] Validate live Steam launching from a simulated cartridge folder (No Man's Sky, Windows 11).
 - [ ] Validate live launch and ejection with a physical floppy, including keeping a running game open.
 - [x] Verify automated CI and manual semantic-release preview.
@@ -332,7 +335,7 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [x] Cartridge Manager with Steam discovery, title/AppID search, manual entry and a JSON preview.
 - [x] Export individual cartridges or the full Steam library, and read, write and verify a simulated cartridge with monitor coordination.
 - [x] Add an experimental removable-drive destination with confirmation, read-back and dry-run verification. Test with simulated volumes.
-- [ ] Validate the manager's physical read, write, overwrite, verification and reinsertion workflow on real floppy media.
+- [ ] Verify F6 inspection, overwrite confirmation and F9 dry-run checks on physical media.
 - [ ] Per-cartridge artwork and printable floppy labels.
 - [ ] Optional support for other launchers using locally configured launch targets.
 - [ ] Optional 3D-printable reader mount/enclosure (hardware measurements required).

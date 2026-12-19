@@ -98,7 +98,8 @@ Use this backlog to retain the product discussions across coding sessions. The e
 - [x] P4 maintainability (PR #4): IT/EN resource localization, Windows session-ending cleanup, exporter edge cases and `.editorconfig`. CI passed at 2dbc4b6 (run 49632699604), including the exact GPL LICENSE package check. Maintainer passed local Italian and English WPF simulations, PowerShell exporter fixtures, real discovery across C:, D: and E: (21 manifests, zero failures), and standalone launcher logoff/login with the app in the tray: session ended promptly and the app was closed after login. Logoff during active native I/O or launch remains untested.
 - [x] Maintainer selected GNU GPL v3.0 (GPL-3.0-only); add verbatim LICENSE and optional Buy Me a Coffee funding at https://buymeacoffee.com/tzune85.
 
-- [ ] Test insertion, ejection, reinsertion and swaps using the actual USB floppy reader. Test valid cartridges, blank disks, unreadable disks and malformed manifests.
+- [x] The maintainer confirmed writing a physical cartridge on A:, ejection, reinsertion and manual replay from the tray with the same floppy still inserted.
+- [ ] Test swaps, blank disks, unreadable disks and malformed manifests using the actual USB floppy reader.
 - [ ] Complete motor/LED and readiness checks with real media, including blank/unformatted disks. Do not assume the empty-reader click identifies a specific mechanical part or proves media compatibility.
 - [x] Validate an actual Steam launch on Windows 11 with explicit confirmation using `--test-folder ... --live`: the maintainer successfully launched No Man's Sky (AppID 275850) and confirmed that closing the game leaves the consumed cartridge state intact.
 - [ ] Validate the full physical live-launch workflow, tray return and that physical ejection does not affect a running game.
@@ -134,9 +135,10 @@ Build a separate management view/window using the same DOS-inspired visual langu
 - [x] F3 and the tray open a separate bilingual manager with search by title/AppID, a version 1 cartridge preview and explicit JSON copy.
 - [x] Ctrl+E exports the current preview or the entire Steam library without overwriting existing files.
 - [x] F6 reads, F7 writes with explicit confirmation and read-back, and F9 dry-runs a folder cartridge. Simulation and export use fixed local subfolders only. The monitored destination shares DriveAccess and preserves pause state. Suppress the insertion only after a successful Move or Replace, before read-back and before releasing the gate, even if the UI stopped waiting.
-- [x] Add a physical destination restricted to the configured removable drive. Test the volume checks and manual replay with simulated devices. The hardware acceptance checks below remain open until tested with real media.
+- [x] Add a physical destination restricted to the configured removable drive. Volume checks and manual replay are covered with simulated devices.
 - [ ] Read Cartridge: inspect the inserted disk and display its manifest, game title, platform, AppID and validation status.
-- [ ] Write Cartridge: create or update a version 1 manifest on a user-selected removable drive; confirm the destination and any overwrite, then read the written manifest back to verify it. Never silently format a disk.
+- [x] Create a version 1 manifest on a physical floppy with destination confirmation and automatic read-back. The maintainer confirmed successful writing.
+- [ ] Verify cancellation and confirmed replacement of an existing manifest on a physical floppy, including read-back. Never format a disk.
 - [ ] Test Cartridge: verify manifest readability and validity, with an explicit dry-run launch check. Distinguish a valid manifest from a comprehensive physical-media health test.
 - [ ] Coordinate the manager with the background monitor so writing or testing a disk does not unexpectedly trigger a game or competing mechanical reads.
 
