@@ -4,18 +4,20 @@ using System.Threading.Tasks;
 
 namespace FloppyConsole;
 
-// A standalone folder has its own gate. The CLI simulation shares the
-// launcher's gate and stops its monitor only during a confirmed write.
-internal sealed class SimulatedSlot(string root, DriveAccess access,
-    Func<Func<Task>, Task>? withMonitorStopped = null, Action? onCommitted = null)
+// The configured reader and CLI simulation share the launcher's gate.
+// Only an explicitly selected simulation folder uses a separate gate.
+internal sealed class CartridgeSlot(string root, DriveAccess access,
+    Func<Func<Task>, Task>? withMonitorStopped = null, Action? onCommitted = null,
+    Func<string, uint>? checkVolume = null)
 {
     public string Root { get; } = root;
+    public bool IsPhysical => checkVolume is not null;
 
-    public static SimulatedSlot Standalone(string root) =>
+    public static CartridgeSlot Standalone(string root) =>
         new(root, new DriveAccess(new DriveProbe(new MonitorOptions(root, true, false))));
 
     public Task<Cartridge> ReadAsync(CancellationToken token) =>
-        access.RunAsync(() => FolderCartridges.Read(Root), token);
+        access.RunAsync(() => CartridgeFiles.Read(Root, checkVolume), token);
 
     public async Task<Cartridge> VerifyAsync(CancellationToken token)
     {
@@ -26,7 +28,7 @@ internal sealed class SimulatedSlot(string root, DriveAccess access,
     }
 
     public Task<WritePlan> PrepareAsync(Cartridge game, CancellationToken token) =>
-        access.RunAsync(() => FolderCartridges.Prepare(Root, game), token);
+        access.RunAsync(() => CartridgeFiles.Prepare(Root, game, checkVolume), token);
 
     public async Task WriteAsync(WritePlan plan, CancellationToken token)
     {
@@ -36,7 +38,7 @@ internal sealed class SimulatedSlot(string root, DriveAccess access,
         var writeToken = operation.Token;
         Task Commit() => access.RunAsync(() =>
         {
-            FolderCartridges.Write(plan, writeToken, onCommitted);
+            CartridgeFiles.Write(plan, writeToken, onCommitted, checkVolume);
             return true;
         }, writeToken);
         try

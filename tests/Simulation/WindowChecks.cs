@@ -194,6 +194,50 @@ internal static class WindowChecks
             Console.WriteLine("Passed: F3, Steam search, manual preview, validation, refresh and pending offer.");
         }
 
+        async Task CheckReaderManager()
+        {
+            // Exercise the physical UI and writer with an injected volume in
+            // a temporary folder. No installed hardware or Steam access.
+            var root = temp.CreateSubdirectory("test-volume").FullName;
+            var drive = new DriveAccess(new DriveProbe(options with { Root = root }));
+            var reader = new CartridgeSlot(root, drive, checkVolume: _ => 41);
+            var manager = new ManagerWindow(window.LoadLibrary, reader)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000,
+                ShowInTaskbar = false, ShowActivated = false
+            };
+            manager.Show();
+            try
+            {
+                await WaitFor(() => manager.Games.Items.Count == 2, "physical manager library");
+                if (manager.SlotLabel.Text != UiText.Get("PhysicalReader") ||
+                    manager.SlotPath.Text != root || !manager.PickButton.IsVisible)
+                    throw new Exception("Manager did not default to the configured reader.");
+                Press(manager, Key.F7);
+                await WaitFor(() => manager.ConfirmWrite.IsVisible, "physical confirmation");
+                var file = Path.Combine(root, "cartridge.json");
+                if (manager.WritePath.Text != file || !manager.WriteWarning.Text.Contains(UiText.Get("PhysicalWarning")) ||
+                    File.Exists(file)) throw new Exception("Physical write missing destination or explicit warning.");
+                Press(manager, Key.Escape);
+                if (File.Exists(file)) throw new Exception("Cancel changed the disk.");
+                Press(manager, Key.F7);
+                await WaitFor(() => manager.ConfirmWrite.IsVisible, "confirmed physical path");
+                manager.ConfirmWrite.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await WaitFor(() => manager.RefreshButton.IsEnabled, "volume read-back");
+                if (Cartridge.Read(root).AppId != 400 || !manager.Outcome.Text.Contains(UiText.Get("Reinsert")))
+                    throw new Exception("Wrong cartridge or reinsertion hint.");
+                Press(manager, Key.F6);
+                await WaitFor(() => manager.RefreshButton.IsEnabled, "volume read");
+                if (manager.IdInput.Text != "400") throw new Exception("Volume read failed.");
+                Press(manager, Key.F9);
+                await WaitFor(() => manager.RefreshButton.IsEnabled, "volume verification");
+                if (!manager.Outcome.Text.Contains("steam://rungameid/400") || Requests() != 0)
+                    throw new Exception("Volume verification must be a dry run.");
+                Console.WriteLine("Passed: configured reader UI, confirmation, cancel and read-back on a simulated volume.");
+            }
+            finally { manager.Close(); }
+        }
+
         async Task CheckFolderManager()
         {
             Press(window, Key.F3);
@@ -359,6 +403,7 @@ internal static class WindowChecks
             Console.WriteLine($"Passed: localized startup splash, animated blocks and auto-close ({duration.ElapsedMilliseconds} ms).");
             await WaitFor(() => status.Text == UiText.Get("Insert"), "empty slot");
             if (!window.IsVisible || launch.IsEnabled) throw new Exception("Expected visible idle launcher.");
+            await CheckReaderManager();
             await CheckFolderManager();
             window.CloseButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (window.IsVisible) throw new Exception("X did not hide the idle launcher.");
@@ -411,6 +456,10 @@ internal static class WindowChecks
                 throw new Exception("Chime playback failed.");
             Directory.Move(slot, disk);
             await WaitFor(() => status.Text == UiText.Get("Insert"), "ejection");
+            window.ShowWindow();
+            if (launch.IsEnabled) throw new Exception("Removed cartridge was available for replay.");
+            CheckTarget(null);
+            window.Close();
             Directory.Move(disk, slot);
             await WaitFor(() => launch.IsEnabled && window.IsVisible, "second insertion");
             Directory.Move(slot, disk);
@@ -424,12 +473,28 @@ internal static class WindowChecks
             CheckTarget("Steam AppID: 400", "steam://rungameid/400");
             await CheckSettings();
             CheckTarget("Steam AppID: 400", "steam://rungameid/400");
+            Click();
+            await WaitFor(() => !window.IsVisible && Requests() == 2, "launch before replay");
+            CheckTarget(null);
+            window.ShowWindow();
+            CheckTarget("Steam AppID: 400", "steam://rungameid/400");
+            if (!launch.IsEnabled || Requests() != 2) throw new Exception("Reopening must require a new confirmation.");
+            Click();
+            Click();
+            await WaitFor(() => !window.IsVisible && Requests() == 3, "manual replay from tray");
+            CheckTarget(null);
+            window.ShowWindow();
+            CheckTarget("Steam AppID: 400", "steam://rungameid/400");
             File.WriteAllText(Path.Combine(slot, "cartridge.json"), "{}");
             Click();
             if (progress.IsVisible) throw new Exception("Launch animation was disabled in settings.");
             await WaitFor(() => status.Text == UiText.Get("LaunchFailed"), "changed manifest");
-            if (!window.IsVisible || launch.IsEnabled || Requests() != 1) throw new Exception("Stale prompt launched.");
+            if (!window.IsVisible || launch.IsEnabled || Requests() != 3) throw new Exception("Stale replay launched.");
             CheckTarget(null);
+            window.Close();
+            window.ShowWindow();
+            if (launch.IsEnabled) throw new Exception("A stale replay was rearmed.");
+            Console.WriteLine("Passed: manual replay from tray, duplicate click suppression and stale replay rejection.");
             Press(window, Key.F10);
         }
 

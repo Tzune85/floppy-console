@@ -25,7 +25,7 @@ public class FolderCartridgesTests
     public void ExportSkipsExistingFilesAndContinuesAfterErrors()
     {
         var path = Path.Combine(_root.FullName, "exports");
-        var result = FolderCartridges.Export(path, [First], Slot, default);
+        var result = CartridgeFiles.Export(path, [First], Slot, default);
         Assert.AreEqual(new ExportResult(1, 0, 0), result);
         var folder = Path.Combine(path, "Città _ 東京_ Test [123]");
         Assert.AreEqual(First, Cartridge.Read(folder));
@@ -33,7 +33,7 @@ public class FolderCartridgesTests
         Assert.IsFalse(File.ReadAllBytes(file).AsSpan().StartsWith(Encoding.UTF8.Preamble));
         File.WriteAllText(file, "preserve");
         File.WriteAllText(Path.Combine(path, "Blocked [12]"), "file");
-        result = FolderCartridges.Export(path, [First, new(1, "Blocked", "steam", 12), Second], Slot, default);
+        result = CartridgeFiles.Export(path, [First, new(1, "Blocked", "steam", 12), Second], Slot, default);
         Assert.AreEqual(new ExportResult(1, 1, 1), result);
         Assert.AreEqual("preserve", File.ReadAllText(file));
         Assert.AreEqual(Second, Cartridge.Read(Path.Combine(path, "Portal [400]")));
@@ -44,24 +44,24 @@ public class FolderCartridgesTests
     public void ExportNamesAreBoundedAndDoNotSplitSurrogates()
     {
         var title = new string('a', 59);
-        Assert.AreEqual(title + " [123]", FolderCartridges.ExportName(First with { Title = title + "🎮!" }));
-        Assert.AreEqual("Game [123]", FolderCartridges.ExportName(First with { Title = ".\u202e." }));
+        Assert.AreEqual(title + " [123]", CartridgeFiles.ExportName(First with { Title = title + "🎮!" }));
+        Assert.AreEqual("Game [123]", CartridgeFiles.ExportName(First with { Title = ".\u202e." }));
     }
 
     [TestMethod]
     public void RejectsUnsafePathsAndExportInsideSlot()
     {
         foreach (var path in new[] { "relative", @"\\host\share", @"\\?\C:\temp", Path.GetPathRoot(Slot)!, Slot + ":stream" })
-            Assert.ThrowsExactly<InvalidDataException>(() => FolderCartridges.Prepare(path, First));
+            Assert.ThrowsExactly<InvalidDataException>(() => CartridgeFiles.Prepare(path, First));
         Assert.ThrowsExactly<InvalidDataException>(() =>
-            FolderCartridges.Export(Path.Combine(Slot, "out"), [First], Slot, default));
+            CartridgeFiles.Export(Path.Combine(Slot, "out"), [First], Slot, default));
         Assert.IsFalse(Directory.Exists(Slot));
     }
 
     [TestMethod]
     public async Task WritesThenReadsAndVerifiesWithoutLaunching()
     {
-        var slot = SimulatedSlot.Standalone(Slot);
+        var slot = CartridgeSlot.Standalone(Slot);
         var create = await slot.PrepareAsync(First, default);
         Assert.IsNull(create.Original);
         Assert.IsFalse(Directory.Exists(Slot));
@@ -84,7 +84,7 @@ public class FolderCartridgesTests
         var access = new DriveAccess(new DriveProbe(options));
         var reports = new List<DriveUpdate>();
         var monitor = new CartridgeMonitor(options, reports.Add, access);
-        var slot = new SimulatedSlot(Slot, access, onCommitted: monitor.SuppressWrittenInsertion);
+        var slot = new CartridgeSlot(Slot, access, onCommitted: monitor.SuppressWrittenInsertion);
         Directory.CreateDirectory(Slot);
         File.WriteAllText(Manifest, First.ManifestJson());
         var plan = await slot.PrepareAsync(First, default);
@@ -106,7 +106,7 @@ public class FolderCartridgesTests
         var monitor = new CartridgeMonitor(options, reports.Add, access);
         Directory.CreateDirectory(Slot);
         File.WriteAllText(Manifest, First.ManifestJson());
-        var slot = new SimulatedSlot(Slot, access, onCommitted: () =>
+        var slot = new CartridgeSlot(Slot, access, onCommitted: () =>
         {
             Assert.AreEqual(Second, Cartridge.Read(Slot));
             monitor.SuppressWrittenInsertion();
@@ -129,7 +129,7 @@ public class FolderCartridgesTests
         var monitor = new CartridgeMonitor(options, reports.Add, access);
         var published = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var slot = new SimulatedSlot(Slot, access, onCommitted: () =>
+        var slot = new CartridgeSlot(Slot, access, onCommitted: () =>
         {
             published.TrySetResult();
             release.Task.GetAwaiter().GetResult();
@@ -156,14 +156,14 @@ public class FolderCartridgesTests
     [TestMethod]
     public void FileCreatedOrChangedDuringConfirmationIsNeverReplaced()
     {
-        var create = FolderCartridges.Prepare(Slot, First);
+        var create = CartridgeFiles.Prepare(Slot, First);
         Directory.CreateDirectory(Slot);
         File.WriteAllText(Manifest, "unexpected");
-        Assert.ThrowsExactly<InvalidDataException>(() => FolderCartridges.Write(create, default));
+        Assert.ThrowsExactly<InvalidDataException>(() => CartridgeFiles.Write(create, default));
         Assert.AreEqual("unexpected", File.ReadAllText(Manifest));
-        var replace = FolderCartridges.Prepare(Slot, Second);
+        var replace = CartridgeFiles.Prepare(Slot, Second);
         File.WriteAllText(Manifest, "changed!!!");
-        Assert.ThrowsExactly<InvalidDataException>(() => FolderCartridges.Write(replace, default));
+        Assert.ThrowsExactly<InvalidDataException>(() => CartridgeFiles.Write(replace, default));
         Assert.AreEqual("changed!!!", File.ReadAllText(Manifest));
         Assert.AreEqual(1, Directory.GetFiles(Slot).Length);
     }
@@ -171,7 +171,7 @@ public class FolderCartridgesTests
     [TestMethod]
     public async Task MissingInvalidAndOversizedManifestsFailVerification()
     {
-        var slot = SimulatedSlot.Standalone(Slot);
+        var slot = CartridgeSlot.Standalone(Slot);
         await Assert.ThrowsExactlyAsync<InvalidDataException>(() => slot.VerifyAsync(default));
         Directory.CreateDirectory(Slot);
         File.WriteAllText(Manifest, "{}");
@@ -184,10 +184,10 @@ public class FolderCartridgesTests
     [TestMethod]
     public async Task CancellationPreservesFilesAndDryRunRejectsSwaps()
     {
-        var plan = FolderCartridges.Prepare(Slot, First);
+        var plan = CartridgeFiles.Prepare(Slot, First);
         var token = new CancellationToken(true);
-        Assert.ThrowsExactly<OperationCanceledException>(() => FolderCartridges.Write(plan, token));
-        Assert.ThrowsExactly<OperationCanceledException>(() => FolderCartridges.Export(Slot, [First], null, token));
+        Assert.ThrowsExactly<OperationCanceledException>(() => CartridgeFiles.Write(plan, token));
+        Assert.ThrowsExactly<OperationCanceledException>(() => CartridgeFiles.Export(Slot, [First], null, token));
         Assert.IsFalse(Directory.Exists(Slot));
         await Assert.ThrowsExactlyAsync<InvalidDataException>(() =>
             LaunchService.ValidateAsync(First, _ => Task.FromResult(Second), default));

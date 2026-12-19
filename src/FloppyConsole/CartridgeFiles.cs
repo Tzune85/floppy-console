@@ -7,15 +7,16 @@ using System.Threading;
 
 namespace FloppyConsole;
 
-internal sealed record WritePlan(string Root, Cartridge Game, byte[]? Original)
+internal sealed record WritePlan(string Root, Cartridge Game, byte[]? Original, uint? VolumeSerial = null)
 {
     public string Destination => Path.Combine(Root, "cartridge.json");
 }
 
 internal sealed record ExportResult(int Created, int Existing, int Failed);
 
-// Manager operations are limited to ordinary subdirectories on local fixed drives.
-internal static class FolderCartridges
+// Export and simulation always require local fixed folders. Only the configured
+// physical slot supplies a removable-volume check.
+internal static class CartridgeFiles
 {
     private static FileAttributes? Attributes(string path)
     {
@@ -49,33 +50,58 @@ internal static class FolderCartridges
     private static bool HasManifest(string root)
     {
         if (Attributes(Path.Combine(root, "cartridge.json")) is not { } attributes) return false;
-        if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0) throw UnsafeFolder();
+        if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+            throw new InvalidDataException(UiText.Get("UnsafeManifest"));
         return true;
     }
 
-    internal static Cartridge Read(string path)
+    internal static Cartridge Read(string path, Func<string, uint>? checkVolume = null)
     {
-        var root = CheckFolder(path);
+        var root = checkVolume is null ? CheckFolder(path) : path;
+        checkVolume?.Invoke(root);
+        return ReadManifest(root);
+    }
+
+    private static Cartridge ReadManifest(string root)
+    {
         if (!HasManifest(root)) throw new InvalidDataException(UiText.Get("MissingManifest"));
         return Cartridge.Read(root);
     }
 
-    internal static WritePlan Prepare(string path, Cartridge game)
+    internal static WritePlan Prepare(string path, Cartridge game, Func<string, uint>? checkVolume = null)
     {
-        var root = CheckFolder(path);
-        return new(root, game, HasManifest(root) ? Cartridge.ReadBytes(Path.Combine(root, "cartridge.json")) : null);
+        var root = checkVolume is null ? CheckFolder(path) : path;
+        var serial = checkVolume?.Invoke(root);
+        return new(root, game, HasManifest(root) ? Cartridge.ReadBytes(Path.Combine(root, "cartridge.json")) : null, serial);
+    }
+
+    private static void CheckDestination(WritePlan plan, Func<string, uint>? checkVolume)
+    {
+        if (checkVolume is null) CheckFolder(plan.Root);
+        if (checkVolume?.Invoke(plan.Root) != plan.VolumeSerial ||
+            HasManifest(plan.Root) != (plan.Original is not null) ||
+            (plan.Original is not null && !Cartridge.ReadBytes(plan.Destination).AsSpan().SequenceEqual(plan.Original)))
+            throw new InvalidDataException(UiText.Get("ChangedCartridge"));
     }
 
     // Recheck the exact bytes that were present when the overwrite was offered.
     // A new file is always published by a non-overwriting rename.
-    internal static void Write(WritePlan plan, CancellationToken token, Action? onCommitted = null)
+    internal static void Write(WritePlan plan, CancellationToken token, Action? onCommitted = null,
+        Func<string, uint>? checkVolume = null)
     {
         token.ThrowIfCancellationRequested();
-        var root = CheckFolder(plan.Root);
+        var root = plan.Root;
         var game = plan.Game;
         game.Validate();
-        Directory.CreateDirectory(root);
-        CheckFolder(root);
+        if (plan.VolumeSerial.HasValue != (checkVolume is not null))
+            throw new InvalidDataException(UiText.Get("ChangedCartridge"));
+        if (checkVolume is null)
+        {
+            Directory.CreateDirectory(CheckFolder(root));
+            CheckFolder(root);
+        }
+        else CheckDestination(plan, checkVolume);
+        token.ThrowIfCancellationRequested();
         var temporary = Path.Combine(root, $".cartridge-{Guid.NewGuid():N}.tmp");
         bool staged = false;
         try
@@ -84,22 +110,32 @@ internal static class FolderCartridges
             {
                 staged = true;
                 stream.Write(Encoding.UTF8.GetBytes(game.ManifestJson()));
+                if (checkVolume is not null) stream.Flush(flushToDisk: true);
             }
-            CheckFolder(root);
-            if (HasManifest(root) != (plan.Original is not null) ||
-                (plan.Original is not null && !Cartridge.ReadBytes(plan.Destination).AsSpan().SequenceEqual(plan.Original)))
-                throw new InvalidDataException(UiText.Get("ChangedCartridge"));
+            CheckDestination(plan, checkVolume);
             token.ThrowIfCancellationRequested();
             if (plan.Original is null) File.Move(temporary, plan.Destination);
+            else if (checkVolume is not null) File.Move(temporary, plan.Destination, overwrite: true);
             else File.Replace(temporary, plan.Destination, null);
             staged = false;
             // The file is now visible, even if read-back fails or the caller stopped waiting.
             onCommitted?.Invoke();
-            if (Read(root) != game) throw new InvalidDataException(UiText.Get("ReadBackFailed"));
+            if (checkVolume?.Invoke(root) != plan.VolumeSerial || ReadManifest(root) != game)
+                throw new InvalidDataException(UiText.Get("ReadBackFailed"));
         }
         finally
         {
-            if (staged) File.Delete(temporary);
+            if (staged)
+            {
+                try
+                {
+                    if (checkVolume?.Invoke(root) == plan.VolumeSerial) File.Delete(temporary);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+                {
+                    // A removed disk can leave a temporary file. Preserve the original failure.
+                }
+            }
         }
     }
 

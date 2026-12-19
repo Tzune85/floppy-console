@@ -21,11 +21,12 @@ public partial class MainWindow : Window
     private readonly Forms.NotifyIcon _tray;
     private readonly System.Drawing.Icon _trayIcon;
     private readonly CartridgeMonitor _monitor;
-    private readonly SimulatedSlot? _simulatedSlot;
+    private readonly CartridgeSlot _monitoredSlot;
     private readonly LaunchService _launchService;
     private readonly SoundPlayer _chime;
     private readonly SoundPlayer _diskErrorSound;
     private Cartridge? _pending;
+    private Cartridge? _replay;
     private CancellationTokenSource? _launch;
     private CancellationTokenSource? _cts;
     private Task? _worker;
@@ -41,8 +42,8 @@ public partial class MainWindow : Window
         _store = store ?? SettingsStore.Local();
         access ??= new DriveAccess(new DriveProbe(options));
         _monitor = new CartridgeMonitor(options, _ => { }, access);
-        if (options.IsSimulation)
-            _simulatedSlot = new SimulatedSlot(options.Root, access, WithMonitorStoppedAsync, _monitor.SuppressWrittenInsertion);
+        _monitoredSlot = new CartridgeSlot(options.Root, access, WithMonitorStoppedAsync, _monitor.SuppressWrittenInsertion,
+            options.IsSimulation ? null : DriveMedia.RemovableSerial);
         _launchService = new LaunchService(access, launcher ?? new SteamLauncher(), options);
         _chime = new SoundPlayer(typeof(MainWindow).Assembly.GetManifestResourceStream("FloppyConsole.Launch.wav")!);
         _diskErrorSound = new SoundPlayer(typeof(MainWindow).Assembly.GetManifestResourceStream("FloppyConsole.DiskError.wav")!);
@@ -110,7 +111,7 @@ public partial class MainWindow : Window
             if (update.State == DriveState.ReaderError)
             {
                 // A failed probe is not an ejection and must not consume a valid offer.
-                if (_pending is not null || _launch is not null)
+                if (_pending is not null || _replay is not null || _launch is not null)
                     Log(update.Message ?? update.Status);
                 else
                 {
@@ -120,6 +121,7 @@ public partial class MainWindow : Window
                 return;
             }
             _launch?.Cancel();
+            _replay = null;
             _pending = update.Ready;
             SetLaunchTarget(_pending);
             LaunchButton.IsEnabled = _pending is not null && _launch is null;
@@ -203,7 +205,12 @@ public partial class MainWindow : Window
             if (_exiting) return;
             var message = (_options.Live ? UiText.Get("LaunchRequest") : UiText.Get("Simulation")) + cartridge.LaunchUri;
             if (!token.IsCancellationRequested && _pending is null)
+            {
                 Report(cartridge.DisplayTitle, message);
+                // Only an explicit return from the tray can offer another attempt.
+                // Keep the original record for the next launch-time comparison.
+                _replay = cartridge;
+            }
             else
                 Log(message);
             PlaySound(_chime);
@@ -256,7 +263,7 @@ public partial class MainWindow : Window
             _manager.Activate();
             return;
         }
-        _manager = new ManagerWindow(LoadLibrary, _simulatedSlot);
+        _manager = new ManagerWindow(LoadLibrary, _monitoredSlot);
         _manager.PreviewKeyDown += Window_PreviewKeyDown;
         _manager.Closed += (_, _) => _manager = null;
         _manager.Show();
@@ -306,6 +313,7 @@ public partial class MainWindow : Window
     {
         if (_cts is null) { StartMonitor(); return; }
         ToggleButton.IsEnabled = false;
+        _replay = null;
         _pending = null;
         SetLaunchTarget(null);
         LaunchButton.IsEnabled = false;
@@ -344,8 +352,15 @@ public partial class MainWindow : Window
         finally { ShowActivated = activate; }
     }
 
-    private bool ShowWindow()
+    internal bool ShowWindow()
     {
+        if (_replay is { } cartridge && _cts is { IsCancellationRequested: false } && _launch is null)
+        {
+            _replay = null;
+            _pending = cartridge;
+            SetLaunchTarget(cartridge);
+            LaunchButton.IsEnabled = true;
+        }
         Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         return Activate();

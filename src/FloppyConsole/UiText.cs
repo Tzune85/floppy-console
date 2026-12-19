@@ -59,7 +59,6 @@ public static class UiText
     public static string ExportAll => Get(nameof(ExportAll));
     public static string Browse => Get(nameof(Browse));
     public static string SimFolder => Get(nameof(SimFolder));
-    public static string PickFolder => Get(nameof(PickFolder));
     public static string ReadSlot => Get(nameof(ReadSlot));
     public static string WriteSlot => Get(nameof(WriteSlot));
     public static string VerifySlot => Get(nameof(VerifySlot));

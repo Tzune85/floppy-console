@@ -28,6 +28,24 @@ internal static class DriveMedia
     private static extern bool DeviceIoControl(SafeFileHandle device, uint code, nint input, uint inputSize,
         out DiskGeometry geometry, int outputSize, out uint bytesReturned, nint overlapped);
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern bool GetVolumeInformationW(string root, nint volumeName, uint nameLength,
+        out uint serial, nint maxComponentLength, nint flags, nint fileSystemName, uint fileSystemNameLength);
+
+    // Only the configured drive root is eligible. A volume serial helps detect
+    // media changes between the confirmation and the write, including blank disks.
+    internal static uint RemovableSerial(string root)
+    {
+        if (root.Length != 3 || !char.IsAsciiLetter(root[0]) || root[1] != ':' || root[2] != '\\')
+            throw new InvalidDataException(UiText.Get("NotRemovable"));
+        var drive = new DriveInfo(root);
+        if (drive.DriveType != DriveType.Removable)
+            throw new InvalidDataException(UiText.Get("NotRemovable"));
+        if (!drive.IsReady || !GetVolumeInformationW(root, 0, 0, out var serial, 0, 0, 0, 0))
+            throw new InvalidDataException(UiText.Get("MediaNotReady"));
+        return serial;
+    }
+
     public static string? ReadDescription(string root)
     {
         // Zero desired access is sufficient for a geometry query. Open only the selected volume.

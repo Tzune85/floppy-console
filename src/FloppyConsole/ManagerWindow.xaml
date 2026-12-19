@@ -104,7 +104,7 @@
                             <Button x:Name="VerifyButton" Tag="F9" Content="{x:Static local:UiText.VerifySlot}" Click="Verify_Click" />
                         </StackPanel>
                         <StackPanel>
-                            <TextBlock Text="{x:Static local:UiText.SimFolder}" Foreground="#77E1DC" FontWeight="Bold" FontSize="14" />
+                            <TextBlock x:Name="SlotLabel" Foreground="#77E1DC" FontWeight="Bold" FontSize="14" />
                             <TextBlock x:Name="SlotPath" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" FontSize="14"
                                        ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                         </StackPanel>

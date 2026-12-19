@@ -21,17 +21,18 @@ internal partial class ManagerWindow : Window
     private bool _updating;
     private bool _manual;
     private string? _emptyReason;
-    private SimulatedSlot? _slot;
+    private readonly CartridgeSlot _monitoredSlot;
+    private CartridgeSlot _slot;
     private Cartridge? _current;
     private WritePlan? _plan;
     private bool _busy;
 
-    internal ManagerWindow(Func<CancellationToken, SteamLibrary> discover, SimulatedSlot? monitoredSlot = null)
+    internal ManagerWindow(Func<CancellationToken, SteamLibrary> discover, CartridgeSlot monitoredSlot)
     {
         InitializeComponent();
         _discover = discover;
-        _slot = monitoredSlot;
-        PickButton.Visibility = monitoredSlot is null ? Visibility.Visible : Visibility.Collapsed;
+        _slot = _monitoredSlot = monitoredSlot;
+        PickButton.Visibility = monitoredSlot.IsPhysical ? Visibility.Visible : Visibility.Collapsed;
         ExportPath.Text = Path.Combine(AppContext.BaseDirectory, "cartridges");
         UpdateActions();
         VersionText.Text = AppVersion.Display;
@@ -162,9 +163,11 @@ internal partial class ManagerWindow : Window
     private void UpdateActions()
     {
         bool ready = !_busy && RefreshButton.IsEnabled;
-        SlotPath.Text = _slot?.Root ?? UiText.PickFolder;
+        SlotLabel.Text = _slot.IsPhysical ? UiText.Get("PhysicalReader") : UiText.SimFolder;
+        SlotPath.Text = _slot.Root;
+        PickButton.Content = _slot.IsPhysical ? UiText.Get("SwitchToFolder") : UiText.Get("SwitchToReader");
         Editor.IsEnabled = ManualButton.IsEnabled = PickButton.IsEnabled = !_busy;
-        ReadButton.IsEnabled = VerifyButton.IsEnabled = ready && _slot is not null;
+        ReadButton.IsEnabled = VerifyButton.IsEnabled = ready;
         WriteButton.IsEnabled = ReadButton.IsEnabled && _current is not null;
         CopyButton.IsEnabled = !_busy && _current is not null;
         ExportButton.IsEnabled = ready && (_current is not null || _games.Length > 0);
@@ -193,6 +196,10 @@ internal partial class ManagerWindow : Window
                 {
                     JsonException => UiText.Get("BadJson"),
                     InvalidDataException or TimeoutException or InvalidOperationException => ex.Message,
+                    UnauthorizedAccessException when _slot.IsPhysical => UiText.Get("AccessDenied"),
+                    IOException io when _slot.IsPhysical && (io.HResult & 0xFFFF) == 19 => UiText.Get("WriteProtected"),
+                    IOException io when _slot.IsPhysical && (io.HResult & 0xFFFF) is 39 or 112 => UiText.Get("DiskFull"),
+                    IOException when _slot.IsPhysical => UiText.Get("MediaError"),
                     _ => UiText.Get("OperationFailed")
                 }, error: true);
         }
@@ -222,6 +229,7 @@ internal partial class ManagerWindow : Window
             WriteGame.Text = $"{plan.Game.DisplayTitle}   •   {plan.Game.AppIdLabel}";
             WritePath.Text = plan.Destination;
             WriteWarning.Text = UiText.Get(plan.Original is null ? "CreatePrompt" : "OverwritePrompt");
+            if (_slot.IsPhysical) WriteWarning.Text += " " + UiText.Get("PhysicalWarning");
             ConfirmWrite.Content = plan.Original is null ? UiText.WriteSlot : UiText.Get("Overwrite");
         }
         Outcome.Text = "";
@@ -241,9 +249,14 @@ internal partial class ManagerWindow : Window
 
     private void Pick_Click(object sender, RoutedEventArgs e)
     {
-        var picker = new OpenFolderDialog { Title = UiText.SimFolder };
-        if (picker.ShowDialog(this) != true) return;
-        _slot = SimulatedSlot.Standalone(picker.FolderName);
+        if (_slot.IsPhysical)
+        {
+            var picker = new OpenFolderDialog { Title = UiText.SimFolder };
+            if (picker.ShowDialog(this) != true) return;
+            if (picker.FolderName.Equals(_monitoredSlot.Root, StringComparison.OrdinalIgnoreCase)) return;
+            _slot = CartridgeSlot.Standalone(picker.FolderName);
+        }
+        else _slot = _monitoredSlot;
         Outcome.Text = "";
         UpdateActions();
     }
@@ -257,11 +270,11 @@ internal partial class ManagerWindow : Window
     private Task ExportAsync(Cartridge[] games)
     {
         var path = ExportPath.Text;
-        var slot = _slot?.Root;
+        var slot = _slot.IsPhysical ? null : _slot.Root;
         HideOverlay();
         return RunAsync(async token =>
         {
-            var result = await Task.Run(() => FolderCartridges.Export(path, games, slot, token), token);
+            var result = await Task.Run(() => CartridgeFiles.Export(path, games, slot, token), token);
             token.ThrowIfCancellationRequested();
             Report(string.Format(UiText.Get("ExportSummary"), result.Created, result.Existing, result.Failed)
                 + "   •   " + path, result.Failed > 0);
@@ -270,7 +283,7 @@ internal partial class ManagerWindow : Window
 
     private Task ReadAsync(bool verify) => RunAsync(async token =>
     {
-        var slot = _slot!;
+        var slot = _slot;
         _manual = false;
         Games.SelectedIndex = -1;
         SetFields(null);
@@ -285,21 +298,23 @@ internal partial class ManagerWindow : Window
 
     private Task PrepareWriteAsync() => RunAsync(async token =>
     {
-        var plan = await _slot!.PrepareAsync(_current!, token);
+        var plan = await _slot.PrepareAsync(_current!, token);
         token.ThrowIfCancellationRequested();
         ShowOverlay(plan);
     });
 
     private async void ConfirmWrite_Click(object sender, RoutedEventArgs e)
     {
-        if (_plan is not { } plan || _slot is not { } slot) return;
+        if (_plan is not { } plan) return;
+        var slot = _slot;
         HideOverlay();
         await RunAsync(async token =>
         {
             await slot.WriteAsync(plan, token);
             token.ThrowIfCancellationRequested();
-            Report(string.Format(UiText.Get("WriteOk"), plan.Game.AppId) +
-                (PickButton.Visibility == Visibility.Collapsed ? "   •   " + UiText.Get("ReinsertFolder") : ""));
+            var hint = slot.IsPhysical ? UiText.Get("Reinsert")
+                : slot == _monitoredSlot ? UiText.Get("ReinsertFolder") : "";
+            Report(string.Format(UiText.Get("WriteOk"), plan.Game.AppId) + (hint.Length == 0 ? "" : "   •   " + hint));
         });
     }
 

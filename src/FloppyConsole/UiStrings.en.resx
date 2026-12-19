@@ -97,7 +97,6 @@
   <data name="ExportAll" xml:space="preserve"><value>Entire library</value></data>
   <data name="Browse" xml:space="preserve"><value>Browse</value></data>
   <data name="SimFolder" xml:space="preserve"><value>SIMULATED FOLDER</value></data>
-  <data name="PickFolder" xml:space="preserve"><value>Choose a local folder.</value></data>
   <data name="ReadSlot" xml:space="preserve"><value>Read</value></data>
   <data name="WriteSlot" xml:space="preserve"><value>Write</value></data>
   <data name="VerifySlot" xml:space="preserve"><value>Verify</value></data>
@@ -107,7 +106,18 @@
   <data name="Overwrite" xml:space="preserve"><value>Replace</value></data>
   <data name="IoBusy" xml:space="preserve"><value>Working…</value></data>
   <data name="UnsafeFolder" xml:space="preserve"><value>Use a subfolder on a local fixed drive without links.</value></data>
-  <data name="MissingManifest" xml:space="preserve"><value>No cartridge.json in the simulated folder.</value></data>
+  <data name="PhysicalReader" xml:space="preserve"><value>PHYSICAL DRIVE</value></data>
+  <data name="SwitchToFolder" xml:space="preserve"><value>Simulate</value></data>
+  <data name="SwitchToReader" xml:space="preserve"><value>Reader</value></data>
+  <data name="PhysicalWarning" xml:space="preserve"><value>This writes to a real disk. Leave it inserted until the operation finishes.</value></data>
+  <data name="NotRemovable" xml:space="preserve"><value>Select a removable drive in F1 and restart the app.</value></data>
+  <data name="MediaNotReady" xml:space="preserve"><value>Disk not ready. Insert a readable, formatted disk.</value></data>
+  <data name="AccessDenied" xml:space="preserve"><value>Access denied. Check permissions and write protection.</value></data>
+  <data name="WriteProtected" xml:space="preserve"><value>Disk is write-protected.</value></data>
+  <data name="DiskFull" xml:space="preserve"><value>Not enough free space to write the new manifest.</value></data>
+  <data name="MediaError" xml:space="preserve"><value>Disk access error. Check the disk and reader.</value></data>
+  <data name="UnsafeManifest" xml:space="preserve"><value>cartridge.json must be a regular file, not a link.</value></data>
+  <data name="MissingManifest" xml:space="preserve"><value>No cartridge.json at the selected destination.</value></data>
   <data name="ReadBackFailed" xml:space="preserve"><value>The cartridge read back does not match the one written.</value></data>
   <data name="SeparateFolders" xml:space="preserve"><value>Choose an export folder separate from the simulated floppy.</value></data>
   <data name="ReadOk" xml:space="preserve"><value>Valid cartridge • {0} • Steam AppID {1}</value></data>

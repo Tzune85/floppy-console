@@ -15,7 +15,7 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 - An optional silent startup splash shows the assembly version and animated blocks for about two seconds. Monitoring starts immediately. Opening the launcher or receiving a cartridge prompt or disk error dismisses the splash early.
 - Press **F1** or choose **Impostazioni** / **Settings** in the tray menu to customize the launcher.
 - Manual startup opens the launcher after the splash, or immediately if the splash is disabled. Windows sign-in leaves it in the notification area. A detected cartridge opens a launch prompt. If Windows prevents focus stealing, the taskbar or tray notification can signal the prompt.
-- Press **F3** to search Steam titles, export manifests or read, write and verify a simulated cartridge in the DOS-style Cartridge Manager.
+- Press **F3** to search Steam titles, export manifests and manage cartridges on the configured removable drive or in a simulated folder. Physical media support is experimental.
 - Explicit launch confirmation, animated progress blocks and a four-note 8-bit launch chime.
 - Red `DISK READ ERROR` and a descending two-note sound for missing, unreadable or invalid manifests, once per observed insertion.
 - Steam launch support, using a validated AppID.
@@ -98,19 +98,21 @@ Open **Cartucce** / **Cartridges** with **F3** or choose **Cartridge Manager** f
 - **F8** copies a valid JSON preview to the clipboard. **Esc** cancels an open confirmation or closes the manager.
 - **Ctrl+E** opens the export panel. Choose **Selection** for the current preview, including a manual entry, or **Entire library** for all discovered apps regardless of the search filter. Exports go to `Title [AppID]\cartridge.json` under the displayed folder. The default is `cartridges` beside the executable. When developing, choose the repository's ignored `cartridges` folder to share exports with the PowerShell helper. Existing files are skipped. The result shows created, existing and failed counts.
 
-### Simulated cartridge
+### Choose the destination
 
-Use **Browse** to choose a folder without changing the launcher's physical drive. If you started with `--test-folder`, the manager uses that same folder automatically. Keep exports separate from the simulated slot. Manager operations use subfolders of local fixed drives only and reject links and junctions. Physical floppy writing is still pending.
+On a normal start, **Physical drive** points to the launcher's configured reader (default `A:\`). Change the letter in **F1** and restart, or use `--drive` for one run. Only a ready drive that Windows classifies as removable is eligible. Check the letter carefully, as other removable devices can also qualify.
+
+Choose **Simulate** to work in a local folder while the launcher continues monitoring its reader. **Reader** switches back. With `--test-folder`, the manager stays on that simulated folder. Folder simulation and bulk export require subfolders of local fixed drives without links or junctions. Keep exports separate from the simulated slot.
 
 | Key | Action |
 | --- | --- |
-| **F6** | Read the folder's root `cartridge.json`, validate it and load its title, Steam AppID and manifest preview. |
+| **F6** | Read the selected destination's root `cartridge.json`, validate it and load its title, Steam AppID and manifest preview. |
 | **F7** | Review the destination, title and AppID. Confirm creation or explicitly approve replacement. The manager stages the file, checks for changes since confirmation and reads it back after writing. |
 | **F9** | Read and revalidate the cartridge in dry run. The result shows the fixed Steam URI. This never dispatches to Steam, even with `--live`. |
 
-Dry run disables game launches. Explicit exports and confirmed writes still create real files. Files larger than 4 KiB are rejected even for replacement. Verification checks the manifest and simulated launch target only. It cannot certify media health or ownership of a game.
+**Dry run disables game launches. F7 still writes to the selected disk after confirmation.** Use a formatted, writable disk with space for a temporary file. The manager never formats a disk. It compares the volume serial and the previous manifest before publishing a physical write. These checks cannot identify every swap. Keep the disk inserted until the operation completes. Files larger than 4 KiB are rejected even for replacement. F9 checks the manifest and simulated launch target only. It cannot certify media health or ownership of a game.
 
-When writing the monitored folder, the manager stops polling, clears any old offer and restores the previous monitoring state. A write that fails or is canceled before the file is created or replaced leaves a previously unoffered insertion eligible for a prompt. Once the file is published, the monitor requires ejection and reinsertion even if read-back fails.
+When writing the monitored drive or folder, the manager stops polling, clears any old offer and restores the previous monitoring state. A write that fails or is canceled before the file is created or replaced leaves a previously unoffered insertion eligible for a prompt. Once the file is published, the monitor requires ejection and reinsertion even if read-back fails.
 
 If a write times out, Windows may still finish it. The next probe waits for the writer to release the shared drive lock. Use **F6** to check the file before retrying.
 
@@ -185,15 +187,15 @@ Wait for `Rimozione rilevata.` before reinserting if the monitor has not yet obs
 ## Use a physical floppy drive
 
 1. Connect the reader and check its drive letter in Windows Explorer.
-2. Copy an exported or manually created manifest to the root of a known-good writable floppy. Do not overwrite files you want to keep.
-3. Eject the disk, then run the application in dry-run mode:
+2. With the drive empty, start the application in dry-run mode.
 
 ```powershell
 dotnet run --project .\src\FloppyConsole -- --drive A: --dry-run
 ```
 
-4. Insert the floppy and confirm the prompt. Inspect the event log and listen for motor activity during readiness polling.
-5. Remove the disk for at least 12 seconds and wait for observed removal before reinserting. Test another valid disk, a blank disk and an invalid manifest.
+3. Use a spare, formatted floppy. Press **F2** to pause polling before inserting a blank disk to avoid the missing-manifest alert. Open **F3** and check the drive letter under **Physical drive**.
+4. Select a game, press **F7** and review the destination and any overwrite warning before confirming. Wait for successful read-back. Use **F6** to inspect and **F9** to verify without dispatching to Steam.
+5. Resume polling with **F2** if paused. Remove the disk for at least 12 seconds and wait for observed removal before reinserting. Confirm the dry-run launch. Reopen the launcher from the tray to try another manual launch with the same disk.
 
 Once dry-run testing succeeds, enable real launching:
 
@@ -253,13 +255,13 @@ Choose either a physical drive or a simulated folder, not both. `--live` and `--
 - The application constructs a fixed Steam URI from the validated numeric AppID. It never executes arbitrary programs, scripts, commands or URLs supplied by a floppy.
 - The title is supplied by the manifest, not verified against Steam. Check the displayed AppID before confirmation. The prompt and tray notification use the sanitized display title; the original manifest is still compared during launch revalidation.
 - Both dry-run and live modes require user confirmation. The manifest is read again on a worker thread before launching to detect unreadable or changed cartridges.
-- The monitor offers a cartridge once per observed insertion. Two consecutive absent probes are required before rearming. A disk already present at startup counts as an insertion.
+- The monitor opens one automatic prompt per observed insertion. Two consecutive absent probes are required before rearming. A disk already present at startup counts as an insertion.
 - Physical readiness is currently polled every five seconds (one second in folder simulation). Some USB readers may produce mechanical activity, fail to report readiness reliably or miss quick swaps. Windows may report an unreadable or unformatted disk as not ready. On the maintainer's USB reader (Windows 11, A:), an audible click was observed about every five seconds with no disk inserted; it stopped when monitoring was paused. The front LED remained off with the drive empty. The mechanism behind the click, reader model, behavior with media inserted and support for media-change notifications are not yet verified.
 - Readiness and manifest I/O run off the UI thread, with a ten-second timeout per device operation (including waiting for any earlier operation). Windows may continue a timed-out synchronous read; no new I/O is started until it returns. Pause and exit do not need to wait for that read. A stuck driver may require reconnecting the reader or restarting the application.
 - Reader errors are deduplicated and do not by themselves prove ejection or cancel an existing offer. A confirmed launch still revalidates the manifest.
 - A pause discards the pending launch offer. After resuming, eject the disk and wait for observed removal before reinserting.
 - The physical status line displays the medium's format and nominal capacity when available. If Windows only exposes filesystem capacity, that value is labeled `VOLUME`.
-- Ejecting a cartridge does not close a running game. Closing the game does not rearm the cartridge: eject and reinsert it (or simulate removal) to launch again. Exit the application to stop monitoring completely.
+- After a successful request, reopen the launcher from the tray to launch again without ejecting. Each attempt requires confirmation and a fresh match against the original manifest. The launcher cannot tell whether the game is still running. Neither ejection nor exiting Floppy Console stops the game.
 
 ## Development and testing
 
@@ -329,7 +331,8 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [x] Show the launcher on manual startup and keep it in the tray at Windows sign-in with `--tray`.
 - [x] Cartridge Manager with Steam discovery, title/AppID search, manual entry and a JSON preview.
 - [x] Export individual cartridges or the full Steam library, and read, write and verify a simulated cartridge with monitor coordination.
-- [ ] Extend the manager's read, write and verification workflow to physical floppy drives and validate it with real media.
+- [x] Add an experimental removable-drive destination with confirmation, read-back and dry-run verification. Test with simulated volumes.
+- [ ] Validate the manager's physical read, write, overwrite, verification and reinsertion workflow on real floppy media.
 - [ ] Per-cartridge artwork and printable floppy labels.
 - [ ] Optional support for other launchers using locally configured launch targets.
 - [ ] Optional 3D-printable reader mount/enclosure (hardware measurements required).
