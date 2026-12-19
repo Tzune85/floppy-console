@@ -59,6 +59,10 @@
   <data name="Splash" xml:space="preserve"><value>Schermata iniziale</value></data>
   <data name="StartWithWindows" xml:space="preserve"><value>Avvia con Windows</value></data>
   <data name="LoginHint" xml:space="preserve"><value>All’accesso usa il lettore fisico in modalità live.</value></data>
+  <data name="GameLaunchGroup" xml:space="preserve"><value>AVVIO DEL GIOCO</value></data>
+  <data name="AutoLaunch" xml:space="preserve"><value>Avvia automaticamente quando inserisco il floppy</value></data>
+  <data name="AutoLaunchHint" xml:space="preserve"><value>Salta la conferma solo per i nuovi inserimenti. Se il disco è già presente all’avvio o il manager è aperto, premi Avvia.</value></data>
+  <data name="AutoLaunchLog" xml:space="preserve"><value>Avvio automatico della cartuccia.</value></data>
   <data name="FeedbackGroup" xml:space="preserve"><value>SUONI E ANIMAZIONI</value></data>
   <data name="Sounds" xml:space="preserve"><value>Suoni di avvio gioco ed errore disco</value></data>
   <data name="LaunchAnimation" xml:space="preserve"><value>Animazione di avvio del gioco</value></data>

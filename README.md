@@ -16,7 +16,7 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 - Press **F1** or choose **Impostazioni** / **Settings** in the tray menu to customize the launcher.
 - Manual startup opens the launcher after the splash, or immediately if the splash is disabled. Windows sign-in leaves it in the notification area. A detected cartridge opens a launch prompt. If Windows prevents focus stealing, the taskbar or tray notification can signal the prompt.
 - Press **F3** to search Steam titles, export manifests and manage cartridges on the configured removable drive or in a simulated folder. Physical media support is experimental.
-- Explicit launch confirmation, animated progress blocks and a four-note 8-bit launch chime.
+- Manual confirmation by default, optional automatic launch on insertion, animated progress blocks and a four-note 8-bit launch chime.
 - Red `DISK READ ERROR` and a descending two-note sound for missing, unreadable or invalid manifests, once per observed insertion.
 - Steam launch support, using a validated AppID.
 - Live launching by default for physical drives, with an explicit dry-run option and a simulated drive for development without floppy hardware. The development UI shows a `DRY RUN` badge only when actual launching is disabled; normal live mode has no badge.
@@ -36,7 +36,7 @@ Cartridge Manager and the new manual startup behavior are in development. [v0.4.
 
 The ZIP is the portable, self-contained Windows x64 application package. It also contains the Steam cartridge exporter and README. No .NET installation or installer is needed to run the published executable. The GitHub Packages registry (NuGet/npm/container packages) is not used for this desktop application.
 
-Double-clicking the executable starts monitoring the saved physical drive in live mode (A: on first use). Actual launching still requires confirmation. To test a physical drive without launching Steam, open PowerShell in the extracted folder:
+Double-clicking the executable starts monitoring the saved physical drive in live mode (A: on first use). By default, press **Enter** to launch a game. To test a physical drive without launching Steam, open PowerShell in the extracted folder:
 
 ```powershell
 .\FloppyConsole.exe --drive A: --dry-run
@@ -184,7 +184,7 @@ Start-Sleep -Seconds 3
 Rename-Item .\test-drive-off test-drive
 ```
 
-Wait for `Rimozione rilevata.` before reinserting if the monitor has not yet observed removal. A new launch prompt should appear. Use F10 to exit.
+Wait for `Rimozione rilevata.` before reinserting if the monitor has not yet observed removal. The launcher prompts again by default. With automatic launch enabled, check the event log for a single new dry-run request. Use F10 to exit.
 
 ## Use a physical floppy drive
 
@@ -197,7 +197,7 @@ dotnet run --project .\src\FloppyConsole -- --drive A: --dry-run
 
 3. Use a spare, formatted floppy. Press **F2** to pause polling before inserting a blank disk to avoid the missing-manifest alert. Open **F3** and check the drive letter under **Physical drive**.
 4. Select a game, press **F7** and review the destination and any overwrite warning before confirming. Wait for successful read-back. Use **F6** to inspect and **F9** to verify without dispatching to Steam.
-5. Resume polling with **F2** if paused. Remove the disk for at least 12 seconds and wait for observed removal before reinserting. Confirm the dry-run launch. Reopen the launcher from the tray to try another manual launch with the same disk.
+5. Close the manager and resume polling with **F2** if paused. Remove the disk for at least 12 seconds and wait for observed removal before reinserting. Confirm the dry-run launch if prompted. Reopen the launcher from the tray to try another manual launch with the same disk.
 
 Once dry-run testing succeeds, enable real launching:
 
@@ -217,12 +217,19 @@ Open **Settings** from the tray, the launcher footer or **F1**. Use **Tab** to m
 | Language | Italian | Next start. English is also available. |
 | Startup splash | On | Next start |
 | Start with Windows | Off | Next Windows sign-in, only after an explicit change |
+| Launch automatically when I insert a floppy | Off | Next new insertion after saving |
 | Game launch and disk error sounds | On | Next sound after saving |
-| Game launch animation | On | Next confirmation after saving. Cartridge revalidation always runs. |
+| Game launch animation | On | Next manual or automatic launch after saving |
 
 Preferences are stored in `%LOCALAPPDATA%\FloppyConsole\settings.json`. If this file is invalid, the launcher logs the problem and uses defaults until you save again. The panel shows saved preferences. Command-line options override them for the current process only. Live mode, dry run and simulation paths are never saved.
 
-**Start with Windows** uses a separate per-user Windows Run entry named `FloppyConsole`. It starts the current EXE with `--tray`. The saved physical drive is monitored in live mode even if you enabled this option during a simulation. Game launch still requires confirmation.
+**Automatic game launch** is optional. In **F1 → Game launch**, select **Launch automatically when I insert a floppy** and save. Use trusted cartridges only. The title is supplied by the disk and Steam receives the numeric AppID. The launcher still checks the manifest again immediately before requesting launch. Sound and animation follow their own settings.
+
+- Wait for the monitor to see an empty drive, then insert a valid cartridge. The launcher sends one request and returns to the tray.
+- A disk already present when monitoring starts (including Windows sign-in or resuming after a pause) cannot launch automatically. Pending prompts, insertions detected with Cartridge Manager open and replays from the tray require confirmation. Closing the manager never launches a pending game.
+- Test with `--dry-run` to log requests without opening Steam. The preference persists across sessions and also applies to folder simulation, including `--test-folder` with `--live`.
+
+**Start with Windows** uses a separate per-user Windows Run entry named `FloppyConsole`. It starts the current EXE with `--tray`. The saved physical drive is monitored in live mode even if you enabled this option during a simulation. A disk already present at sign-in requires confirmation.
 
 **Upgrading from v0.4.0 or moving the EXE?** Existing Run entries keep their original command. Disable **Start with Windows** and save, then enable it and save from the new EXE to register its path and `--tray`. Opening the app alone never changes the registration.
 
@@ -233,7 +240,7 @@ Preferences are stored in `%LOCALAPPDATA%\FloppyConsole\settings.json`. If this 
 | No arguments | Monitor the saved physical drive in live mode (default A:) |
 | `--drive A:` | Select a physical drive (live by default) |
 | `--test-folder <path>` | Simulate media insertion/ejection using a folder (dry run by default) |
-| `--live` | Explicitly enable actual Steam launch requests after confirmation |
+| `--live` | Explicitly enable real Steam requests using the saved confirmation preference |
 | `--dry-run` | Log the request without actually launching Steam |
 | `--language it` / `--language en` | Override the saved language for this process |
 | `--tray` | Keep the launcher in the notification area after the optional splash |
@@ -256,14 +263,14 @@ Choose either a physical drive or a simulated folder, not both. `--live` and `--
 
 - The application constructs a fixed Steam URI from the validated numeric AppID. It never executes arbitrary programs, scripts, commands or URLs supplied by a floppy.
 - The title is supplied by the manifest, not verified against Steam. Check the displayed AppID before confirmation. The prompt and tray notification use the sanitized display title; the original manifest is still compared during launch revalidation.
-- Both dry-run and live modes require user confirmation. The manifest is read again on a worker thread before launching to detect unreadable or changed cartridges.
-- The monitor opens one automatic prompt per observed insertion. Two consecutive absent probes are required before rearming. A disk already present at startup counts as an insertion.
+- Both dry-run and live modes default to manual confirmation. Every request re-reads the manifest on a worker thread to detect unreadable or changed cartridges.
+- The monitor issues at most one prompt or automatic attempt per observed insertion. Two consecutive absent probes are required before rearming. A reader error breaks the empty-to-ready sequence used for automatic launch.
 - Physical readiness is currently polled every five seconds (one second in folder simulation). Some USB readers may produce mechanical activity, fail to report readiness reliably or miss quick swaps. Windows may report an unreadable or unformatted disk as not ready. On the maintainer's USB reader (Windows 11, A:), an audible click was observed about every five seconds with no disk inserted; it stopped when monitoring was paused. The front LED remained off with the drive empty. The mechanism behind the click, reader model, behavior with media inserted and support for media-change notifications are not yet verified.
 - Readiness and manifest I/O run off the UI thread, with a ten-second timeout per device operation (including waiting for any earlier operation). Windows may continue a timed-out synchronous read; no new I/O is started until it returns. Pause and exit do not need to wait for that read. A stuck driver may require reconnecting the reader or restarting the application.
 - Reader errors are deduplicated and do not by themselves prove ejection or cancel an existing offer. A confirmed launch still revalidates the manifest.
 - A pause discards the pending launch offer. After resuming, eject the disk and wait for observed removal before reinserting.
 - The physical status line displays the medium's format and nominal capacity when available. If Windows only exposes filesystem capacity, that value is labeled `VOLUME`.
-- After a successful request, reopen the launcher from the tray to launch again without ejecting. Each attempt requires confirmation and a fresh match against the original manifest. The launcher cannot tell whether the game is still running. Neither ejection nor exiting Floppy Console stops the game.
+- After a successful request, reopen the launcher from the tray to launch again without ejecting. Each replay requires confirmation and a fresh match against the original manifest. The launcher cannot tell whether the game is still running. Neither ejection nor exiting Floppy Console stops the game.
 
 ## Development and testing
 
@@ -330,6 +337,8 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [ ] Publish and verify the downloadable Windows package.
 - [x] Standalone PowerShell Steam cartridge exporter (initial Windows multi-library test passed).
 - [x] Persistent settings for the reader, language, startup splash, sounds and launch animation.
+- [x] Optional automatic game launch on new insertions. WPF dry-run checks cover sign-in with a disk present, manager use, duplicate suppression, replay and a changed manifest.
+- [ ] Verify automatic launch with a physical floppy, including manual confirmation for a disk already present at startup.
 - [x] The maintainer verified optional Windows startup with the development build and the standalone EXE from a locally built 0.4.0 ZIP.
 - [x] Show the launcher on manual startup and keep it in the tray at Windows sign-in with `--tray`.
 - [x] Cartridge Manager with Steam discovery, title/AppID search, manual entry and a JSON preview.

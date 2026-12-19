@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private readonly SoundPlayer _diskErrorSound;
     private Cartridge? _pending;
     private Cartridge? _replay;
+    private bool _autoLaunchAtRead;
     private CancellationTokenSource? _launch;
     private CancellationTokenSource? _cts;
     private Task? _worker;
@@ -122,17 +123,25 @@ public partial class MainWindow : Window
             }
             _launch?.Cancel();
             _replay = null;
+            // Opening a disk in the manager or changing preferences mid-read
+            // must never turn a manual offer into an automatic launch.
+            if (update.State == DriveState.Reading)
+                _autoLaunchAtRead = _settings.AutoLaunch && _manager is null;
             _pending = update.Ready;
+            bool automatic = update.NewInsertion && _autoLaunchAtRead && _settings.AutoLaunch &&
+                _manager is null && _pending is not null && _launch is null;
             SetLaunchTarget(_pending);
-            LaunchButton.IsEnabled = _pending is not null && _launch is null;
+            LaunchButton.IsEnabled = !automatic && _pending is not null && _launch is null;
             SetDriveStatus(update.State switch
             {
                 DriveState.DiskError => "DISK ERROR",
                 DriveState.Ejected => "WAITING",
                 _ => update.State.ToString().ToUpperInvariant()
             }, update.MediaDescription);
-            Report(update.Status, update.Message, update.IsDiskReadError);
-            if (update.IsDiskReadError)
+            Report(update.Status, automatic ? UiText.Get("AutoLaunchLog") : update.Message, update.IsDiskReadError);
+            if (automatic)
+                _ = LaunchAsync(automatic: true);
+            else if (update.IsDiskReadError)
             {
                 ShowPrompt();
                 PlaySound(_diskErrorSound);
@@ -179,7 +188,9 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log(UiText.Get("AudioUnavailable") + ex.Message); }
     }
 
-    private async void Launch_Click(object sender, RoutedEventArgs e)
+    private async void Launch_Click(object sender, RoutedEventArgs e) => await LaunchAsync(automatic: false);
+
+    private async Task LaunchAsync(bool automatic)
     {
         if (_pending is not { } cartridge || _launch is not null || _exiting) return;
         _pending = null;
@@ -191,6 +202,7 @@ public partial class MainWindow : Window
         {
             if (_settings.LaunchAnimation)
             {
+                if (automatic && !IsVisible) ShowWithoutActivation();
                 BootProgress.Visibility = Visibility.Visible;
                 const int blocks = 10;
                 for (int step = 0; step < blocks; step++)
@@ -223,7 +235,11 @@ public partial class MainWindow : Window
             {
                 var message = ex.Message + UiText.Get("RetryLaunch");
                 if (token.IsCancellationRequested || _pending is not null) Log(message);
-                else Report(UiText.Get("LaunchFailed"), message);
+                else
+                {
+                    Report(UiText.Get("LaunchFailed"), message);
+                    if (automatic && !IsVisible) ShowWithoutActivation();
+                }
             }
         }
         finally
@@ -263,6 +279,7 @@ public partial class MainWindow : Window
             _manager.Activate();
             return;
         }
+        _autoLaunchAtRead = false;
         _manager = new ManagerWindow(LoadLibrary, _monitoredSlot);
         _manager.PreviewKeyDown += Window_PreviewKeyDown;
         _manager.Closed += (_, _) => _manager = null;
@@ -281,6 +298,7 @@ public partial class MainWindow : Window
         _settingsWindow = new SettingsWindow(_settings, _store, saved =>
         {
             _settings = saved;
+            if (!saved.AutoLaunch) _autoLaunchAtRead = false;
             Log(UiText.Get("SettingsSaved"));
         });
         _settingsWindow.PreviewKeyDown += Window_PreviewKeyDown;
@@ -342,12 +360,17 @@ public partial class MainWindow : Window
         if (_settingsWindow?.IsActive != true && _manager?.IsActive != true) return ShowWindow();
 
         // Enter in a secondary window must not become a launch confirmation.
+        ShowWithoutActivation();
+        return false;
+    }
+
+    private void ShowWithoutActivation()
+    {
         bool activate = ShowActivated;
         try
         {
             ShowActivated = false;
             Show();
-            return false;
         }
         finally { ShowActivated = activate; }
     }

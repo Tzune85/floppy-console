@@ -11,6 +11,7 @@ internal sealed record LauncherSettings
     public string Language { get; init; } = "it";
     public bool Sounds { get; init; } = true;
     public bool LaunchAnimation { get; init; } = true;
+    public bool AutoLaunch { get; init; }
     public bool Splash { get; init; } = true;
 
     internal bool IsValid => Drive is >= 'A' and <= 'Z' && Language is "it" or "en";

@@ -59,6 +59,10 @@
   <data name="Splash" xml:space="preserve"><value>Startup splash</value></data>
   <data name="StartWithWindows" xml:space="preserve"><value>Start with Windows</value></data>
   <data name="LoginHint" xml:space="preserve"><value>At sign-in, the physical drive runs in live mode.</value></data>
+  <data name="GameLaunchGroup" xml:space="preserve"><value>GAME LAUNCH</value></data>
+  <data name="AutoLaunch" xml:space="preserve"><value>Launch automatically when I insert a floppy</value></data>
+  <data name="AutoLaunchHint" xml:space="preserve"><value>Skip confirmation only for new insertions. If the disk is already present at startup or the manager is open, press Launch.</value></data>
+  <data name="AutoLaunchLog" xml:space="preserve"><value>Launching cartridge automatically.</value></data>
   <data name="FeedbackGroup" xml:space="preserve"><value>SOUND AND ANIMATION</value></data>
   <data name="Sounds" xml:space="preserve"><value>Game launch and disk error sounds</value></data>
   <data name="LaunchAnimation" xml:space="preserve"><value>Game launch animation</value></data>

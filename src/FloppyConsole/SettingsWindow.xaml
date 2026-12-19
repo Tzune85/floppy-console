@@ -70,6 +70,15 @@
                                        FontSize="13" Foreground="#A5B6CE" Margin="0,-3,0,6" />
                         </StackPanel>
                     </Border>
+                    <TextBlock Style="{StaticResource Section}" Text="{x:Static local:UiText.GameLaunchGroup}" Margin="0,18,0,6" />
+                    <Border Style="{StaticResource PanelFrame}">
+                        <StackPanel>
+                            <CheckBox x:Name="AutoLaunchChoice" Content="{x:Static local:UiText.AutoLaunch}"
+                                      AutomationProperties.HelpText="{x:Static local:UiText.AutoLaunchHint}" />
+                            <TextBlock Text="{x:Static local:UiText.AutoLaunchHint}" TextWrapping="Wrap"
+                                       FontSize="13" Foreground="#A5B6CE" Margin="0,-3,0,6" />
+                        </StackPanel>
+                    </Border>
                     <TextBlock Style="{StaticResource Section}" Text="{x:Static local:UiText.FeedbackGroup}" Margin="0,18,0,6" />
                     <Border Style="{StaticResource PanelFrame}">
                         <StackPanel>

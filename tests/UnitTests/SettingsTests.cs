@@ -35,7 +35,15 @@ public class SettingsTests
         Assert.AreEqual('A', settings.Drive);
         Assert.AreEqual("it", settings.Language);
         Assert.IsTrue(settings.Sounds && settings.LaunchAnimation && settings.Splash);
+        Assert.IsFalse(settings.AutoLaunch);
         Assert.IsFalse(File.Exists(FileName));
+    }
+
+    [TestMethod]
+    public void ExistingPreferencesKeepManualLaunch()
+    {
+        File.WriteAllText(FileName, """{"Drive":"B","Sounds":false}""");
+        Assert.AreEqual((new LauncherSettings { Drive = 'B', Sounds = false }, false), Store.Load());
     }
 
     [TestMethod]
@@ -43,12 +51,12 @@ public class SettingsTests
     {
         var settings = new LauncherSettings
         {
-            Drive = 'Z', Language = "en", Sounds = false, LaunchAnimation = false, Splash = false
+            Drive = 'Z', Language = "en", Sounds = false, LaunchAnimation = false, Splash = false, AutoLaunch = true
         };
         Store.Save(settings);
         Assert.AreEqual((settings, false), Store.Load());
-        Store.Save(settings with { Drive = 'B' });
-        Assert.AreEqual((settings with { Drive = 'B' }, false), Store.Load());
+        Store.Save(settings with { Drive = 'B', AutoLaunch = false });
+        Assert.AreEqual((settings with { Drive = 'B', AutoLaunch = false }, false), Store.Load());
         Assert.AreEqual(1, Directory.GetFiles(_root).Length);
     }
 
@@ -60,6 +68,7 @@ public class SettingsTests
     [DataRow("""{"Language":"fr"}""")]
     [DataRow("""{"Language":null}""")]
     [DataRow("""{"Sounds":"off"}""")]
+    [DataRow("""{"AutoLaunch":"true"}""")]
     public void InvalidSettingsFallBackWithoutOverwritingTheFile(string json)
     {
         File.WriteAllText(FileName, json);

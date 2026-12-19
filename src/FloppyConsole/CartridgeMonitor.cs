@@ -7,7 +7,7 @@ namespace FloppyConsole;
 internal enum DriveState { Waiting, Reading, Ready, DiskError, ReaderError, Ejected }
 
 internal sealed record DriveUpdate(DriveState State, string Status, string? Message = null,
-    Cartridge? Ready = null, string? MediaDescription = null)
+    Cartridge? Ready = null, string? MediaDescription = null, bool NewInsertion = false)
 {
     public bool IsDiskReadError => State == DriveState.DiskError;
 }
@@ -97,6 +97,9 @@ internal sealed class CartridgeMonitor
             return;
         }
 
+        // A ready first probe at startup or resume is not a new insertion.
+        // A previously handled disk still needs two absent probes to rearm.
+        bool newInsertion = _absentCount > 0;
         _absentCount = 0;
         _waitingReported = false;
         if (_handled) return;
@@ -121,6 +124,6 @@ internal sealed class CartridgeMonitor
         catch (Exception ex) when (ex is not OperationCanceledException) { }
         token.ThrowIfCancellationRequested();
         _handled = true;
-        Publish(new(DriveState.Ready, cartridge.DisplayTitle, UiText.Get("CartridgeReady"), cartridge, media));
+        Publish(new(DriveState.Ready, cartridge.DisplayTitle, UiText.Get("CartridgeReady"), cartridge, media, newInsertion));
     }
 }

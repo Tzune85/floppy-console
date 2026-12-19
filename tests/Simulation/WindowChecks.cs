@@ -116,10 +116,12 @@ internal static class WindowChecks
             var dialog = await OpenSettings(); // Reuse the same window.
             if (dialog.Title != (english ? "Settings" : "Impostazioni") || dialog.VersionText.Text != version.Text ||
                 dialog.LanguageChoice.SelectedIndex != 0 || dialog.DriveChoice.SelectedIndex != 0 ||
-                dialog.LoginChoice.IsChecked != false || dialog.SplashChoice.IsChecked != true ||
+                dialog.LoginChoice.IsChecked != false || dialog.AutoLaunchChoice.IsChecked != false ||
+                dialog.SplashChoice.IsChecked != true ||
                 dialog.AnimationChoice.IsChecked != true || dialog.SoundsChoice.IsChecked != true)
                 throw new Exception("Incorrect language or settings defaults.");
             dialog.LoginChoice.IsChecked = true;
+            dialog.AutoLaunchChoice.IsChecked = true;
             dialog.SoundsChoice.IsChecked = false;
             dialog.CancelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (dialog.IsVisible || File.Exists(preferences) || startup.Writes != 0)
@@ -128,16 +130,18 @@ internal static class WindowChecks
             dialog = await OpenSettings();
             dialog.DriveChoice.SelectedIndex = 1;
             dialog.LanguageChoice.SelectedIndex = 1;
+            dialog.AutoLaunchChoice.IsChecked = true;
             dialog.SoundsChoice.IsChecked = dialog.SplashChoice.IsChecked = dialog.AnimationChoice.IsChecked = false;
             dialog.SaveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitFor(() => !dialog.IsVisible, "save settings");
             var (saved, failed) = await Task.Run(store.Load);
             if (failed || saved.Drive != 'B' || saved.Language != "en" || saved.Sounds || saved.Splash ||
-                saved.LaunchAnimation || startup.Writes != 0 || !launch.IsEnabled || Requests() != 1)
+                saved.LaunchAnimation || !saved.AutoLaunch || startup.Writes != 0 || !launch.IsEnabled || Requests() != 1)
                 throw new Exception("Preferences were lost or saving changed the pending offer.");
 
             dialog = await OpenSettings();
             if (dialog.DriveChoice.SelectedIndex != 1 || dialog.LanguageChoice.SelectedIndex != 1 ||
+                dialog.AutoLaunchChoice.IsChecked != true ||
                 dialog.SoundsChoice.IsChecked != false || dialog.Title != (english ? "Settings" : "Impostazioni"))
                 throw new Exception("Settings were not retained or changed the running language.");
             dialog.LoginChoice.IsChecked = true;
@@ -376,6 +380,82 @@ internal static class WindowChecks
             }
         }
 
+        async Task CheckAutoLaunch()
+        {
+            var root = temp.CreateSubdirectory("auto-slot").FullName;
+            var removed = Path.Combine(temp.FullName, "auto-removed");
+            var manifest = Path.Combine(root, "cartridge.json");
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "sample.json"), manifest);
+            var launcher = new MainWindow(options with { Root = root, StartInTray = true },
+                settings: new LauncherSettings { Splash = false, Sounds = false, AutoLaunch = true }, store: store)
+            {
+                LoadLibrary = window.LoadLibrary,
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000,
+                ShowInTaskbar = false, ShowActivated = false
+            };
+            int Launches() => launcher.LogList.Items.Cast<MainWindow.LogEntry>().Count(item =>
+                item.Message == UiText.Get("Simulation") + "steam://rungameid/1091500");
+            async Task Eject()
+            {
+                Directory.Move(root, removed);
+                await WaitFor(() => launcher.StatusText.Text == UiText.Get("Insert"), "auto slot ejection");
+            }
+            try
+            {
+                launcher.PresentStartup();
+                await WaitFor(() => launcher.IsVisible && launcher.LaunchButton.IsEnabled, "manual prompt at sign-in");
+                if (Launches() != 0) throw new Exception("Already inserted disk launched at startup.");
+                await Eject();
+                Press(launcher, Key.F2);
+                await WaitFor(() => launcher.StatusText.Text == UiText.Get("Paused"), "pause empty auto slot");
+                Directory.Move(removed, root);
+                Press(launcher, Key.F2);
+                await WaitFor(() => launcher.LaunchButton.IsEnabled, "manual prompt for disk inserted while paused");
+                if (Launches() != 0) throw new Exception("Resuming launched an already inserted disk.");
+                await Eject();
+                Press(launcher, Key.F3);
+                var manager = app.Windows.OfType<ManagerWindow>().Single();
+                Directory.Move(removed, root);
+                await WaitFor(() => launcher.LaunchButton.IsEnabled, "manual prompt with manager open");
+                manager.Close();
+                await Eject();
+                if (Launches() != 0) throw new Exception("Manager insertion launched a game.");
+
+                launcher.Close();
+                Directory.Move(removed, root);
+                await WaitFor(() => launcher.BootProgress.IsVisible, "automatic animation from tray");
+                if (launcher.LaunchButton.IsEnabled) throw new Exception("Manual launch enabled during auto launch.");
+                await WaitFor(() => Launches() == 1 && !launcher.IsVisible, "one automatic request and tray return");
+                await Task.Delay(1200);
+                launcher.ShowWindow();
+                if (!launcher.LaunchButton.IsEnabled || Launches() != 1)
+                    throw new Exception("Automatic launch repeated or replay unavailable.");
+
+                await Eject();
+                Directory.Move(removed, root);
+                await WaitFor(() => launcher.BootProgress.IsVisible, "automatic animation before pause");
+                Press(launcher, Key.F2);
+                await WaitFor(() => launcher.StatusText.Text == UiText.Get("Paused") && !launcher.BootProgress.IsVisible,
+                    "cancel automatic launch");
+                Press(launcher, Key.F2);
+                await WaitFor(() => launcher.StatusText.Text == UiText.Get("Reinsert"), "no automatic retry after pause");
+                await Eject();
+                if (Launches() != 1) throw new Exception("Paused automatic launch issued a request.");
+                Directory.Move(removed, root);
+                await WaitFor(() => launcher.BootProgress.IsVisible, "automatic animation before swap");
+                File.WriteAllText(manifest, "{}");
+                await WaitFor(() => launcher.StatusText.Text == UiText.Get("LaunchFailed"), "reject stale auto launch");
+                if (Launches() != 1 || launcher.LaunchButton.IsEnabled)
+                    throw new Exception("Stale automatic request or replay.");
+                Console.WriteLine("Passed: manual sign-in, resume and manager offers, automatic insertion, replay, cancellation and stale rejection.");
+            }
+            finally
+            {
+                launcher.PrepareExit();
+                launcher.Close();
+            }
+        }
+
         async Task Exercise()
         {
             if (!Equals(launch.Content, english ? "Launch" : "Avvia") ||
@@ -387,6 +467,7 @@ internal static class WindowChecks
             await CheckStartup(tray: true, splash: true);
             await CheckStartup(tray: true, splash: false);
             await CheckStartup(tray: false, splash: false);
+            await CheckAutoLaunch();
             window.PresentStartup();
             var splash = app.Windows.OfType<StartupSplash>().Single();
             var duration = Stopwatch.StartNew();
@@ -495,6 +576,12 @@ internal static class WindowChecks
             window.ShowWindow();
             if (launch.IsEnabled) throw new Exception("A stale replay was rearmed.");
             Console.WriteLine("Passed: manual replay from tray, duplicate click suppression and stale replay rejection.");
+            Directory.Move(slot, second);
+            await WaitFor(() => status.Text == UiText.Get("Insert"), "ejection after saving preferences");
+            Directory.Move(disk, slot);
+            await WaitFor(() => Requests() == 4 && !window.IsVisible, "automatic launch without animation after F1 save");
+            window.ShowWindow();
+            CheckTarget("Steam AppID: 1091500", "steam://rungameid/1091500");
             Press(window, Key.F10);
         }
 

@@ -37,6 +37,9 @@ public static class UiText
     public static string Splash => Get(nameof(Splash));
     public static string StartWithWindows => Get(nameof(StartWithWindows));
     public static string LoginHint => Get(nameof(LoginHint));
+    public static string GameLaunchGroup => Get(nameof(GameLaunchGroup));
+    public static string AutoLaunch => Get(nameof(AutoLaunch));
+    public static string AutoLaunchHint => Get(nameof(AutoLaunchHint));
     public static string FeedbackGroup => Get(nameof(FeedbackGroup));
     public static string Sounds => Get(nameof(Sounds));
     public static string LaunchAnimation => Get(nameof(LaunchAnimation));
