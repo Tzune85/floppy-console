@@ -17,12 +17,13 @@ public partial class MainWindow : Window
     private LauncherSettings _settings;
     private SettingsWindow? _settingsWindow;
     private ManagerWindow? _manager;
-    internal Func<CancellationToken, SteamLibrary> LoadLibrary { get; init; } = token => SteamLibrary.Discover(token);
+    internal Func<CancellationToken, GameLibrary> LoadLibrary { get; init; } = GameLibrary.Discover;
     private readonly Forms.NotifyIcon _tray;
     private readonly System.Drawing.Icon _trayIcon;
     private readonly CartridgeMonitor _monitor;
     private readonly CartridgeSlot _monitoredSlot;
     private readonly LaunchService _launchService;
+    private readonly GogLibrary? _gog;
     private readonly SoundPlayer _chime;
     private readonly SoundPlayer _diskErrorSound;
     private Cartridge? _pending;
@@ -34,7 +35,7 @@ public partial class MainWindow : Window
     private bool _exiting;
 
     internal MainWindow(MonitorOptions options, DriveAccess? access = null, ILauncher? launcher = null,
-        LauncherSettings? settings = null, SettingsStore? store = null, bool settingsLoadFailed = false)
+        LauncherSettings? settings = null, SettingsStore? store = null, bool settingsLoadFailed = false, GogLibrary? gog = null)
     {
         InitializeComponent();
         VersionText.Text = AppVersion.Display;
@@ -45,7 +46,8 @@ public partial class MainWindow : Window
         _monitor = new CartridgeMonitor(options, _ => { }, access);
         _monitoredSlot = new CartridgeSlot(options.Root, access, WithMonitorStoppedAsync, _monitor.SuppressWrittenInsertion,
             options.IsSimulation ? null : DriveMedia.RemovableSerial);
-        _launchService = new LaunchService(access, launcher ?? new SteamLauncher(), options);
+        _gog = gog;
+        _launchService = new LaunchService(access, launcher ?? new GameLauncher(), options, gog);
         _chime = new SoundPlayer(typeof(MainWindow).Assembly.GetManifestResourceStream("FloppyConsole.Launch.wav")!);
         _diskErrorSound = new SoundPlayer(typeof(MainWindow).Assembly.GetManifestResourceStream("FloppyConsole.DiskError.wav")!);
         SourceLabel.Text = options.IsSimulation ? UiText.Get("Folder") : "DRIVE " + options.Root.TrimEnd('\\');
@@ -154,7 +156,7 @@ public partial class MainWindow : Window
     private void SetLaunchTarget(Cartridge? cartridge)
     {
         LaunchTargetText.Text = cartridge?.AppIdLabel ?? "";
-        LaunchTargetText.ToolTip = cartridge?.LaunchUri;
+        LaunchTargetText.ToolTip = cartridge?.LaunchTarget;
         LaunchTargetText.Visibility = cartridge is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -215,7 +217,7 @@ public partial class MainWindow : Window
             await _launchService.RequestAsync(cartridge, token);
             // Dispatch succeeded, even if an ejection or pause canceled the token afterward.
             if (_exiting) return;
-            var message = (_options.Live ? UiText.Get("LaunchRequest") : UiText.Get("Simulation")) + cartridge.LaunchUri;
+            var message = (_options.Live ? UiText.Get("LaunchRequest") : UiText.Get("Simulation")) + cartridge.LaunchTarget;
             if (!token.IsCancellationRequested && _pending is null)
             {
                 Report(cartridge.DisplayTitle, message);
@@ -280,7 +282,7 @@ public partial class MainWindow : Window
             return;
         }
         _autoLaunchAtRead = false;
-        _manager = new ManagerWindow(LoadLibrary, _monitoredSlot);
+        _manager = new ManagerWindow(LoadLibrary, _monitoredSlot, _gog);
         _manager.PreviewKeyDown += Window_PreviewKeyDown;
         _manager.Closed += (_, _) => _manager = null;
         _manager.Show();

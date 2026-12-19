@@ -29,7 +29,7 @@ public class CartridgeTests
         var cartridge = Cartridge.Read(_root);
         Assert.AreEqual("Portal", cartridge.Title);
         Assert.AreEqual(400u, cartridge.AppId);
-        Assert.AreEqual("steam://rungameid/400", cartridge.LaunchUri);
+        Assert.AreEqual("steam://rungameid/400", cartridge.LaunchTarget);
     }
 
     [TestMethod]
@@ -42,7 +42,8 @@ public class CartridgeTests
     [TestMethod]
     [DataRow("""{"version":2,"title":"Portal","platform":"steam","appId":400}""")]
     [DataRow("""{"version":1,"title":" ","platform":"steam","appId":400}""")]
-    [DataRow("""{"version":1,"title":"Portal","platform":"gog","appId":400}""")]
+    [DataRow("""{"version":1,"title":"Portal","platform":"other","appId":400}""")]
+    [DataRow("""{"version":1,"title":"Portal","platform":"gog","appId":0}""")]
     [DataRow("""{"version":1,"title":"Portal","platform":"steam","appId":0}""")]
     [DataRow("""{"version":1,"title":"Portal","platform":"steam"}""")]
     [DataRow("null")]
@@ -121,7 +122,7 @@ public class CartridgeTests
         Assert.AreEqual(rawTitle, cartridge.Title);
         Assert.AreEqual(expected, cartridge.DisplayTitle);
         Assert.AreEqual("Steam AppID: 400", cartridge.AppIdLabel);
-        Assert.AreEqual("steam://rungameid/400", cartridge.LaunchUri);
+        Assert.AreEqual("steam://rungameid/400", cartridge.LaunchTarget);
     }
 
     [TestMethod]

@@ -15,7 +15,8 @@ namespace FloppyConsole;
 
 internal partial class ManagerWindow : Window
 {
-    private readonly Func<CancellationToken, SteamLibrary> _discover;
+    private readonly Func<CancellationToken, GameLibrary> _discover;
+    private readonly GogLibrary? _gog;
     private readonly CancellationTokenSource _lifetime = new();
     private Cartridge[] _games = [];
     private bool _updating;
@@ -27,16 +28,21 @@ internal partial class ManagerWindow : Window
     private WritePlan? _plan;
     private bool _busy;
 
-    internal ManagerWindow(Func<CancellationToken, SteamLibrary> discover, CartridgeSlot monitoredSlot)
+    internal ManagerWindow(Func<CancellationToken, GameLibrary> discover, CartridgeSlot monitoredSlot, GogLibrary? gog = null)
     {
         InitializeComponent();
         _discover = discover;
+        _gog = gog;
         _slot = _monitoredSlot = monitoredSlot;
+        PlatformFilter.ItemsSource = new[] { UiText.Get("AllPlatforms"), "STEAM", "GOG" };
+        PlatformInput.ItemsSource = new[] { "STEAM", "GOG" };
+        PlatformFilter.SelectedIndex = PlatformInput.SelectedIndex = 0;
+        PlatformFilter.SelectionChanged += (_, _) => Filter();
+        PlatformInput.SelectionChanged += (_, _) => EditGame();
         PickButton.Visibility = monitoredSlot.IsPhysical ? Visibility.Visible : Visibility.Collapsed;
         ExportPath.Text = Path.Combine(AppContext.BaseDirectory, "cartridges");
-        UpdateActions();
+        Preview(null);
         VersionText.Text = AppVersion.Display;
-        PreviewTitle.Text = UiText.Get("SelectGame");
         Loaded += async (_, _) =>
         {
             Search.Focus();
@@ -86,14 +92,17 @@ internal partial class ManagerWindow : Window
     private void Filter()
     {
         var query = Search.Text.Trim();
-        var matches = _games.Where(game => game.DisplayTitle.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-            game.AppId.ToString(CultureInfo.InvariantCulture).Contains(query)).ToArray();
-        var previousId = (Games.SelectedItem as Cartridge)?.AppId;
+        var matches = _games.Where(game =>
+            (PlatformFilter.SelectedIndex == 0 || game.PlatformLabel == PlatformFilter.SelectedItem as string) &&
+            (game.DisplayTitle.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+             game.AppId.ToString(CultureInfo.InvariantCulture).Contains(query))).ToArray();
+        var previous = Games.SelectedItem as Cartridge;
         Games.ItemsSource = matches;
         ResultCount.Text = $"{matches.Length} / {_games.Length}";
         EmptyText.Text = matches.Length > 0 ? "" : _emptyReason ?? UiText.Get("NoMatches");
         if (_manual) return;
-        Games.SelectedItem = matches.FirstOrDefault(game => game.AppId == previousId) ?? matches.FirstOrDefault();
+        Games.SelectedItem = matches.FirstOrDefault(game => game.AppId == previous?.AppId && game.Platform == previous.Platform)
+            ?? matches.FirstOrDefault();
         if (Games.SelectedItem is null) SetFields(null);
         else Games.ScrollIntoView(Games.SelectedItem);
     }
@@ -113,27 +122,32 @@ internal partial class ManagerWindow : Window
     private void SetFields(Cartridge? game)
     {
         _updating = true;
+        PlatformInput.SelectedIndex = game is null ? Math.Max(0, PlatformFilter.SelectedIndex - 1) : game.IsGog ? 1 : 0;
         TitleInput.Text = game?.DisplayTitle ?? "";
         IdInput.Text = game?.AppId.ToString(CultureInfo.InvariantCulture) ?? "";
         _updating = false;
         Preview(game);
     }
 
-    private void Input_Changed(object sender, TextChangedEventArgs e)
+    private void Input_Changed(object sender, TextChangedEventArgs e) => EditGame();
+
+    private void EditGame()
     {
         if (_updating) return;
         _manual = true;
         Games.SelectedIndex = -1;
-        Preview(Cartridge.FromSteam(TitleInput.Text, IdInput.Text));
+        Preview(Cartridge.FromInput(TitleInput.Text, IdInput.Text, PlatformInput.SelectedIndex == 1));
     }
 
     private void Preview(Cartridge? game)
     {
         _current = game;
         Outcome.Text = "";
+        IdLabel.Text = PlatformInput.SelectedIndex == 1 ? "GOG ID" : "Steam AppID";
+        PreviewPlatform.Text = $"{PlatformInput.SelectedItem}  /  V1";
         PreviewTitle.Text = game?.DisplayTitle ?? (_manual ? UiText.ManualEntry : UiText.Get("SelectGame"));
         PreviewId.Text = game?.AppIdLabel ?? "";
-        PreviewId.ToolTip = game?.LaunchUri;
+        PreviewId.ToolTip = game?.LaunchTarget;
         Manifest.Text = game?.ManifestJson() ?? "";
         UpdateActions();
         Feedback.Text = game is not null || !_manual ? "" : UiText.Get(
@@ -288,12 +302,12 @@ internal partial class ManagerWindow : Window
         Games.SelectedIndex = -1;
         SetFields(null);
         Report(UiText.Get("IoBusy"));
-        var game = verify ? await slot.VerifyAsync(token) : await slot.ReadAsync(token);
+        var game = verify ? await slot.VerifyAsync(token, _gog) : await slot.ReadAsync(token);
         token.ThrowIfCancellationRequested();
         _manual = true;
         SetFields(game);
-        Report(verify ? string.Format(UiText.Get("Verified"), game.LaunchUri, game.DisplayTitle)
-            : string.Format(UiText.Get("ReadOk"), game.DisplayTitle, game.AppId));
+        Report(verify ? string.Format(UiText.Get("Verified"), game.LaunchTarget, game.DisplayTitle)
+            : string.Format(UiText.Get("ReadOk"), game.DisplayTitle, game.AppIdLabel));
     });
 
     private Task PrepareWriteAsync() => RunAsync(async token =>
@@ -314,7 +328,7 @@ internal partial class ManagerWindow : Window
             token.ThrowIfCancellationRequested();
             var hint = slot.IsPhysical ? UiText.Get("Reinsert")
                 : slot == _monitoredSlot ? UiText.Get("ReinsertFolder") : "";
-            Report(string.Format(UiText.Get("WriteOk"), plan.Game.AppId) + (hint.Length == 0 ? "" : "   •   " + hint));
+            Report(string.Format(UiText.Get("WriteOk"), plan.Game.AppIdLabel) + (hint.Length == 0 ? "" : "   •   " + hint));
         });
     }
 

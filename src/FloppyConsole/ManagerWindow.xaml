@@ -17,6 +17,7 @@
                 <ResourceDictionary Source="PixelArt.xaml" />
                 <ResourceDictionary Source="CaptionButtons.xaml" />
                 <ResourceDictionary Source="ShortcutButtons.xaml" />
+                <ResourceDictionary Source="SettingsControls.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <SolidColorBrush x:Key="ManagerAqua" Color="#77E1DC" />
             <SolidColorBrush x:Key="ManagerError" Color="#FF9381" />
@@ -123,12 +124,16 @@
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top">
                         <TextBlock x:Name="ResultCount" DockPanel.Dock="Right" Foreground="#A5B6CE" FontSize="14" />
-                        <TextBlock Style="{StaticResource Section}" Text="{x:Static local:UiText.SteamCatalog}" />
+                        <TextBlock Style="{StaticResource Section}" Text="{x:Static local:UiText.GameCatalog}" />
                     </DockPanel>
                     <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
-                        <TextBox x:Name="Search" AutomationProperties.Name="{x:Static local:UiText.SearchSteam}"
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="108" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="Search" AutomationProperties.Name="{x:Static local:UiText.SearchGames}"
                                  MaxLength="100" TextChanged="Search_Changed" />
-                        <TextBlock Text="{x:Static local:UiText.SearchSteam}" Margin="12,0" Foreground="#A5B6CE"
+                        <TextBlock Text="{x:Static local:UiText.SearchGames}" Margin="12,0" Foreground="#A5B6CE"
                                    IsHitTestVisible="False" VerticalAlignment="Center">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -141,12 +146,14 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
+                        <ComboBox Grid.Column="1" x:Name="PlatformFilter" Width="100" HorizontalAlignment="Right"
+                                  AutomationProperties.Name="{x:Static local:UiText.PlatformFilter}" />
                     </Grid>
                     <TextBlock x:Name="ScanWarning" DockPanel.Dock="Bottom" Visibility="Collapsed" Foreground="#FFD56E"
                                TextWrapping="Wrap" FontSize="13" Margin="0,6,0,0" />
                     <Grid>
                         <ListBox x:Name="Games" Background="#19294F" BorderBrush="#577397" Padding="3"
-                                 AutomationProperties.Name="{x:Static local:UiText.SteamCatalog}" SelectionChanged="Game_Selected"
+                                 AutomationProperties.Name="{x:Static local:UiText.GameCatalog}" SelectionChanged="Game_Selected"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                             <ListBox.ItemContainerStyle>
                                 <Style TargetType="ListBoxItem">
@@ -178,6 +185,8 @@
                                     <DockPanel>
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding AppId}" Margin="8,0,0,0"
                                                    Opacity="0.8" FontSize="13" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding PlatformLabel}" Width="52" FontWeight="Bold"
+                                                   FontSize="13" VerticalAlignment="Center" />
                                         <TextBlock Text="{Binding DisplayTitle}" ToolTip="{Binding DisplayTitle}" TextTrimming="CharacterEllipsis" />
                                     </DockPanel>
                                 </DataTemplate>
@@ -192,7 +201,7 @@
                         <DockPanel>
                             <Image Width="80" Height="80" Source="{StaticResource Diskette}" RenderOptions.EdgeMode="Aliased" Margin="0,0,16,0" />
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Foreground="#77E1DC" FontWeight="Bold" FontSize="13" Text="STEAM  /  V1" />
+                                <TextBlock x:Name="PreviewPlatform" Foreground="#77E1DC" FontWeight="Bold" FontSize="13" />
                                 <TextBlock x:Name="PreviewTitle" Margin="0,5" FontSize="21" FontWeight="Bold" Foreground="#FFD56E"
                                            TextWrapping="Wrap" MaxHeight="52" TextTrimming="CharacterEllipsis" />
                                 <TextBlock x:Name="PreviewId" FontSize="14" />
@@ -202,15 +211,21 @@
                     <Grid DockPanel.Dock="Top" Margin="0,14">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="118" />
+                            <ColumnDefinition Width="105" />
+                            <ColumnDefinition Width="110" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Margin="0,0,10,0">
                             <TextBlock Text="{x:Static local:UiText.GameTitle}" Foreground="#A5B6CE" Margin="0,0,0,4" />
                             <TextBox x:Name="TitleInput" AutomationProperties.Name="{x:Static local:UiText.GameTitle}" TextChanged="Input_Changed" />
                         </StackPanel>
                         <StackPanel Grid.Column="1">
-                            <TextBlock Text="Steam AppID" Foreground="#A5B6CE" Margin="0,0,0,4" />
-                            <TextBox x:Name="IdInput" AutomationProperties.Name="Steam AppID" TextChanged="Input_Changed" />
+                            <TextBlock Text="{x:Static local:UiText.Platform}" Foreground="#A5B6CE" Margin="0,0,0,4" />
+                            <ComboBox x:Name="PlatformInput" Width="95" HorizontalAlignment="Left"
+                                      AutomationProperties.Name="{x:Static local:UiText.Platform}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock x:Name="IdLabel" Foreground="#A5B6CE" Margin="0,0,0,4" />
+                            <TextBox x:Name="IdInput" AutomationProperties.Name="{Binding Text, ElementName=IdLabel}" TextChanged="Input_Changed" />
                         </StackPanel>
                     </Grid>
                     <TextBlock DockPanel.Dock="Top" Text="cartridge.json" Style="{StaticResource Section}" />

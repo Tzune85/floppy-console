@@ -28,7 +28,7 @@ internal sealed record Cartridge(
     internal void Validate()
     {
         if (Version != 1 || !ValidTitle(Title) || AppId == 0 ||
-            !string.Equals(Platform, "steam", StringComparison.OrdinalIgnoreCase))
+            !(IsGog || string.Equals(Platform, "steam", StringComparison.OrdinalIgnoreCase)))
             throw new InvalidDataException(UiText.Get("InvalidManifest"));
     }
 
@@ -46,8 +46,11 @@ internal sealed record Cartridge(
     internal static bool ValidTitle(string? title) => !string.IsNullOrWhiteSpace(title) && title.Length <= 100;
 
     internal static Cartridge? FromSteam(string? title, string? appId) =>
+        FromInput(title, appId, false);
+
+    internal static Cartridge? FromInput(string? title, string? appId, bool gog) =>
         ValidTitle(title) && uint.TryParse(appId, NumberStyles.None, CultureInfo.InvariantCulture, out uint id) && id > 0
-            ? new Cartridge(1, title, "steam", id) : null;
+            ? new Cartridge(1, title, gog ? "gog" : "steam", id) : null;
 
     // The preview and clipboard are plain JSON. Keep apostrophes and accents
     // readable, but escape hidden formatting when the display title differs.
@@ -87,8 +90,14 @@ internal sealed record Cartridge(
     }
 
     [JsonIgnore]
-    public string AppIdLabel => "Steam AppID: " + AppId.ToString(CultureInfo.InvariantCulture);
+    public bool IsGog => string.Equals(Platform, "gog", StringComparison.OrdinalIgnoreCase);
 
     [JsonIgnore]
-    public string LaunchUri => "steam://rungameid/" + AppId.ToString(CultureInfo.InvariantCulture);
+    public string PlatformLabel => IsGog ? "GOG" : "STEAM";
+
+    [JsonIgnore]
+    public string AppIdLabel => (IsGog ? "GOG ID: " : "Steam AppID: ") + AppId.ToString(CultureInfo.InvariantCulture);
+
+    [JsonIgnore]
+    public string LaunchTarget => IsGog ? AppIdLabel : "steam://rungameid/" + AppId.ToString(CultureInfo.InvariantCulture);
 }

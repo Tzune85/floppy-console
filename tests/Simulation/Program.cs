@@ -99,6 +99,6 @@ async Task WaitFor(DriveState state, int count = 1, uint? appId = null)
 
 void VerifyOffer(string title, string appId, int count)
 {
-    if (reports.Count(r => r.Ready?.LaunchUri == "steam://rungameid/" + appId && r.Ready?.Title == title) != count)
+    if (reports.Count(r => r.Ready?.LaunchTarget == "steam://rungameid/" + appId && r.Ready?.Title == title) != count)
         throw new InvalidOperationException($"Unexpected offer for {title}.");
 }

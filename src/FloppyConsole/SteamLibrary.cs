@@ -9,7 +9,7 @@ using Microsoft.Win32;
 
 namespace FloppyConsole;
 
-internal sealed record SteamLibrary(Cartridge[] Games, int Skipped)
+internal static class SteamLibrary
 {
     private static bool Unreadable(Exception ex) =>
         ex is IOException or InvalidDataException or UnauthorizedAccessException or SecurityException or ArgumentException;
@@ -59,7 +59,7 @@ internal sealed record SteamLibrary(Cartridge[] Games, int Skipped)
         catch (DirectoryNotFoundException) { return false; }
     }
 
-    internal static SteamLibrary Discover(CancellationToken token, IEnumerable<string>? roots = null)
+    internal static GameLibrary Discover(CancellationToken token, IEnumerable<string>? roots = null)
     {
         token.ThrowIfCancellationRequested();
         var libraries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -122,7 +122,7 @@ internal sealed record SteamLibrary(Cartridge[] Games, int Skipped)
             }
             catch (Exception ex) when (Unreadable(ex)) { skipped++; }
         }
-        return new SteamLibrary(games.Values.OrderBy(game => game.DisplayTitle, StringComparer.OrdinalIgnoreCase)
+        return new GameLibrary(games.Values.OrderBy(game => game.DisplayTitle, StringComparer.OrdinalIgnoreCase)
             .ThenBy(game => game.AppId).ToArray(), skipped);
     }
 }

@@ -29,7 +29,7 @@ public class MonitorAndLaunchTests
     {
         public int Requests;
         public Action? OnLaunch;
-        public void Launch(Cartridge cartridge)
+        public void Launch(System.Diagnostics.ProcessStartInfo target)
         {
             Requests++;
             OnLaunch?.Invoke();
