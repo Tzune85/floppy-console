@@ -156,7 +156,7 @@ Acceptance: a user can select an installed Steam game, create its cartridge, ver
 
 - [ ] Evaluate locally configured launch targets for GOG, Epic, standalone games (including Star Citizen) and emulators/ROMs. Do not accept arbitrary executable paths, commands or URLs from a floppy; resolve declarative identifiers through a local allowlist.
 - [ ] Consider local launch history and support for multiple readers, with independent insertion state and no duplicate launches.
-- [x] Maintainer-approved automatic game launch for new insertions only, opt-in through F1 with independent animation and sound preferences. Covered by WPF dry-run simulation. Physical automatic launch still needs testing.
+- [x] Maintainer-approved automatic game launch for new insertions only, opt-in through F1 with independent animation and sound preferences. The maintainer verified automatic launch with a physical floppy. WPF dry-run tests cover manual confirmation for a disk already present at startup.
 - [ ] Consider optional CRT/scanline styling only if explicitly requested; keep the clean current design as default.
 - [ ] The previously discussed exit-on-ejection idea is deferred and not approved. The current policy remains: never automatically terminate a running game on disk removal.
 

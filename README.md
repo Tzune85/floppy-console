@@ -338,7 +338,8 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [x] Standalone PowerShell Steam cartridge exporter (initial Windows multi-library test passed).
 - [x] Persistent settings for the reader, language, startup splash, sounds and launch animation.
 - [x] Optional automatic game launch on new insertions. WPF dry-run checks cover sign-in with a disk present, manager use, duplicate suppression, replay and a changed manifest.
-- [ ] Verify automatic launch with a physical floppy, including manual confirmation for a disk already present at startup.
+- [x] The maintainer verified automatic game launch on insertion with a physical floppy.
+- [ ] Verify the manual prompt with a floppy already present at startup on physical hardware.
 - [x] The maintainer verified optional Windows startup with the development build and the standalone EXE from a locally built 0.4.0 ZIP.
 - [x] Show the launcher on manual startup and keep it in the tray at Windows sign-in with `--tray`.
 - [x] Cartridge Manager with Steam discovery, title/AppID search, manual entry and a JSON preview.
