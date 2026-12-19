@@ -104,7 +104,7 @@
                                    ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Foreground="{StaticResource Amber}" />
                         <TextBlock x:Name="LaunchTargetText" Visibility="Collapsed" Foreground="{StaticResource Muted}"
                                    FontSize="13" Margin="0,4,0,0" FlowDirection="LeftToRight"
-                                   AutomationProperties.Name="Steam AppID" />
+                                   AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}}" />
                         <TextBlock x:Name="BootProgress" Visibility="Collapsed" Foreground="{StaticResource Aqua}"
                                    Margin="0,6,0,0" FontSize="14" FontWeight="Bold" AutomationProperties.Name="{x:Static local:UiText.BootAutomation}" />
                     </StackPanel>

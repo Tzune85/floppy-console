@@ -42,7 +42,7 @@
   <data name="RetryRead" xml:space="preserve"><value> — eject and reinsert to retry.</value></data>
   <data name="CartridgeReady" xml:space="preserve"><value>Cartridge ready. Press Launch to play.</value></data>
   <data name="ManifestTooLarge" xml:space="preserve"><value>Manifest too large.</value></data>
-  <data name="InvalidManifest" xml:space="preserve"><value>Invalid manifest: expected version 1, title, platform steam and a positive appId.</value></data>
+  <data name="InvalidManifest" xml:space="preserve"><value>Invalid manifest. Expected version 1, title, steam or gog platform and a positive appId.</value></data>
   <data name="TitleUnavailable" xml:space="preserve"><value>Title unavailable</value></data>
   <data name="DriveLetter" xml:space="preserve"><value>Specify a drive letter, for example A:.</value></data>
   <data name="Arguments" xml:space="preserve"><value>Arguments: [--drive A: | --test-folder path] [--live | --dry-run] [--language it|en] [--tray]</value></data>
@@ -75,28 +75,32 @@
   <data name="StartupFailed" xml:space="preserve"><value>Preferences saved. Could not change Windows startup.</value></data>
   <data name="Manager" xml:space="preserve"><value>Cartridge Manager</value></data>
   <data name="ManagerShortcut" xml:space="preserve"><value>Cartridges</value></data>
-  <data name="SteamCatalog" xml:space="preserve"><value>STEAM LIBRARY</value></data>
+  <data name="GameCatalog" xml:space="preserve"><value>GAME LIBRARY</value></data>
+  <data name="Platform" xml:space="preserve"><value>Platform</value></data>
+  <data name="PlatformFilter" xml:space="preserve"><value>Filter by platform</value></data>
+  <data name="AllPlatforms" xml:space="preserve"><value>All</value></data>
+  <data name="GogUnavailable" xml:space="preserve"><value>GOG game unavailable. Check the local installation and game ID.</value></data>
   <data name="CartridgePreview" xml:space="preserve"><value>CARTRIDGE PREVIEW</value></data>
   <data name="GameTitle" xml:space="preserve"><value>Title</value></data>
-  <data name="SearchSteam" xml:space="preserve"><value>Search title or AppID</value></data>
+  <data name="SearchGames" xml:space="preserve"><value>Search title or ID</value></data>
   <data name="ManualEntry" xml:space="preserve"><value>Manual entry</value></data>
   <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="CopyManifest" xml:space="preserve"><value>Copy JSON</value></data>
   <data name="Close" xml:space="preserve"><value>Close</value></data>
-  <data name="Scanning" xml:space="preserve"><value>Reading Steam libraries…</value></data>
-  <data name="EmptyLibrary" xml:space="preserve"><value>No installed Steam apps found. Press F4 to enter details manually.</value></data>
+  <data name="Scanning" xml:space="preserve"><value>Reading libraries…</value></data>
+  <data name="EmptyLibrary" xml:space="preserve"><value>No games found. Press F4 to enter details manually.</value></data>
   <data name="NoMatches" xml:space="preserve"><value>No matches.</value></data>
   <data name="ScanFailed" xml:space="preserve"><value>Could not read the library. Press F5 to retry or F4 to enter details manually.</value></data>
-  <data name="SkippedFiles" xml:space="preserve"><value>Some Steam files could not be read.</value></data>
+  <data name="SkippedFiles" xml:space="preserve"><value>Some installations could not be read.</value></data>
   <data name="SelectGame" xml:space="preserve"><value>Select a game</value></data>
-  <data name="ManualPrompt" xml:space="preserve"><value>Enter a title and a valid Steam AppID.</value></data>
+  <data name="ManualPrompt" xml:space="preserve"><value>Enter a title, platform and game ID.</value></data>
   <data name="InvalidGameTitle" xml:space="preserve"><value>The title must contain 1 to 100 characters.</value></data>
-  <data name="InvalidGameId" xml:space="preserve"><value>Enter an AppID from 1 to 4294967295.</value></data>
+  <data name="InvalidGameId" xml:space="preserve"><value>Enter an ID from 1 to 4294967295.</value></data>
   <data name="ManifestCopied" xml:space="preserve"><value>JSON copied to clipboard.</value></data>
   <data name="ClipboardFailed" xml:space="preserve"><value>Clipboard unavailable. Try again.</value></data>
   <data name="Export" xml:space="preserve"><value>Export</value></data>
   <data name="ExportFolder" xml:space="preserve"><value>EXPORT FOLDER</value></data>
-  <data name="ExportHint" xml:space="preserve"><value>One file per game under Title [AppID]. Existing files are skipped.</value></data>
+  <data name="ExportHint" xml:space="preserve"><value>One folder per game. GOG IDs have a GOG prefix. Existing files are skipped.</value></data>
   <data name="ExportOne" xml:space="preserve"><value>Selection</value></data>
   <data name="ExportAll" xml:space="preserve"><value>Entire library</value></data>
   <data name="Browse" xml:space="preserve"><value>Browse</value></data>
@@ -124,9 +128,9 @@
   <data name="MissingManifest" xml:space="preserve"><value>No cartridge.json at the selected destination.</value></data>
   <data name="ReadBackFailed" xml:space="preserve"><value>The cartridge read back does not match the one written.</value></data>
   <data name="SeparateFolders" xml:space="preserve"><value>Choose an export folder separate from the simulated floppy.</value></data>
-  <data name="ReadOk" xml:space="preserve"><value>Valid cartridge • {0} • Steam AppID {1}</value></data>
+  <data name="ReadOk" xml:space="preserve"><value>Valid cartridge • {0} • {1}</value></data>
   <data name="Verified" xml:space="preserve"><value>DRY RUN OK • {0} • {1}</value></data>
-  <data name="WriteOk" xml:space="preserve"><value>Write and read-back successful • Steam AppID {0}</value></data>
+  <data name="WriteOk" xml:space="preserve"><value>Write and read-back successful • {0}</value></data>
   <data name="ReinsertFolder" xml:space="preserve"><value>Rename and restore the folder for a launch prompt.</value></data>
   <data name="ExportSummary" xml:space="preserve"><value>Created {0}   Existing {1}   Failed {2}</value></data>
   <data name="OperationFailed" xml:space="preserve"><value>Operation failed. Check the path and permissions.</value></data>

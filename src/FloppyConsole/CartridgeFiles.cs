@@ -145,7 +145,8 @@ internal static class CartridgeFiles
         var name = Regex.Replace(game.Title ?? "", @"[<>:""/\\|?*\x00-\x1f]", "_").Trim(' ', '.');
         name = Regex.Replace(name, @"\p{Cf}", "").Trim(' ', '.');
         if (name.Length > 60) name = name[..(char.IsHighSurrogate(name[59]) ? 59 : 60)].TrimEnd(' ', '.');
-        return $"{(name.Length == 0 ? "Game" : name)} [{game.AppId}]";
+        var prefix = game.IsGog ? "GOG " : "";
+        return $"{(name.Length == 0 ? "Game" : name)} [{prefix}{game.AppId}]";
     }
 
     internal static ExportResult Export(string path, IEnumerable<Cartridge> games, string? slot, CancellationToken token)

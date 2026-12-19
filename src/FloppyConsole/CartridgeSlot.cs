@@ -19,11 +19,11 @@ internal sealed class CartridgeSlot(string root, DriveAccess access,
     public Task<Cartridge> ReadAsync(CancellationToken token) =>
         access.RunAsync(() => CartridgeFiles.Read(Root, checkVolume), token);
 
-    public async Task<Cartridge> VerifyAsync(CancellationToken token)
+    public async Task<Cartridge> VerifyAsync(CancellationToken token, GogLibrary? gog = null)
     {
         var game = await ReadAsync(token);
         // Same second read as the launcher, with no route to a live dispatcher.
-        await LaunchService.ValidateAsync(game, ReadAsync, token);
+        await LaunchService.ValidateAsync(game, ReadAsync, token, gog);
         return game;
     }
 

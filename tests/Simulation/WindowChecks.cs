@@ -67,7 +67,7 @@ internal static class WindowChecks
         var store = new SettingsStore(preferences, startup);
         var window = new MainWindow(options, new DriveAccess(probe), store: store)
         {
-            LoadLibrary = _ => new SteamLibrary([new(1, "Portal", "steam", 400), new(1, "Portal 2", "steam", 620)], 0),
+            LoadLibrary = _ => new GameLibrary([new(1, "Portal", "steam", 400), new(1, "Portal 2", "steam", 620)], 0),
             WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000,
             ShowInTaskbar = false, ShowActivated = false
         };
@@ -299,7 +299,7 @@ internal static class WindowChecks
             await WaitFor(() => manager.ConfirmWrite.IsVisible, "repeat confirmation");
             Push(manager.ConfirmWrite);
             await Idle();
-            if (!manager.Outcome.Text.StartsWith(string.Format(UiText.Get("WriteOk"), 400)))
+            if (!manager.Outcome.Text.StartsWith(string.Format(UiText.Get("WriteOk"), "Steam AppID: 400")))
                 throw new Exception("Missing read-back confirmation. " + manager.Outcome.Text);
             await Task.Delay(1300);
             if (launch.IsEnabled || status.Text != UiText.Get("Reinsert"))
@@ -372,6 +372,78 @@ internal static class WindowChecks
                     await WaitFor(() => !app.Windows.OfType<StartupSplash>().Any(), "sign-in splash dismissal");
                 if (launcher.IsVisible == tray || app.Windows.OfType<StartupSplash>().Any())
                     throw new Exception($"Incorrect startup visibility for tray={tray}, splash={splash}.");
+            }
+            finally
+            {
+                launcher.PrepareExit();
+                launcher.Close();
+            }
+        }
+
+        async Task CheckGog()
+        {
+            var root = Path.Combine(temp.FullName, "gog-slot");
+            var folder = temp.CreateSubdirectory("gog-install").FullName;
+            var exe = Path.Combine(folder, "local.exe");
+            File.WriteAllBytes(exe, []);
+            var gog = new GogLibrary(_ => [new(400, "Example", folder, exe)]);
+            var game = new Cartridge(1, "Example", "gog", 400);
+            var launcher = new MainWindow(options with { Root = root }, store: store, gog: gog,
+                settings: new LauncherSettings { Splash = false, Sounds = false, AutoLaunch = true })
+            {
+                LoadLibrary = _ => new GameLibrary([new(1, "Portal", "steam", 400), game], 0),
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000,
+                ShowInTaskbar = false, ShowActivated = false
+            };
+            int RequestsForGog() => launcher.LogList.Items.Cast<MainWindow.LogEntry>().Count(item =>
+                item.Message == UiText.Get("Simulation") + "GOG ID: 400");
+            try
+            {
+                launcher.PresentStartup();
+                await WaitFor(() => launcher.StatusText.Text == UiText.Get("Insert"), "empty GOG slot");
+                Press(launcher, Key.F3);
+                var manager = app.Windows.OfType<ManagerWindow>().Single();
+                Task Idle() => WaitFor(() => manager.RefreshButton.IsEnabled, "GOG manager operation");
+                await WaitFor(() => manager.Games.Items.Count == 2, "mixed library");
+                manager.PlatformFilter.SelectedIndex = 2;
+                if (manager.Games.Items.Count != 1 || manager.PreviewId.Text != game.AppIdLabel ||
+                    manager.Manifest.Text != game.ManifestJson()) throw new Exception("Incorrect GOG filter or preview.");
+                manager.PlatformFilter.SelectedIndex = 0;
+                manager.Search.Text = "400";
+                if (manager.Games.Items.Count != 2 || manager.PlatformInput.SelectedIndex != 1)
+                    throw new Exception("Matching Steam ID replaced the GOG selection.");
+                Press(manager, Key.F4);
+                manager.PlatformInput.SelectedIndex = 1;
+                manager.TitleInput.Text = "Example";
+                manager.IdInput.Text = "400";
+                if (manager.Manifest.Text != game.ManifestJson()) throw new Exception("Incorrect manual GOG entry.");
+                Press(manager, Key.F7);
+                await WaitFor(() => manager.ConfirmWrite.IsVisible, "GOG confirmation");
+                if (!manager.WriteGame.Text.Contains(game.AppIdLabel)) throw new Exception("Wrong platform on write.");
+                manager.ConfirmWrite.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Idle();
+                if (Cartridge.Read(root) != game) throw new Exception("Incorrect GOG cartridge written.");
+                manager.PlatformInput.SelectedIndex = 0;
+                Press(manager, Key.F6);
+                await Idle();
+                if (manager.PlatformInput.SelectedIndex != 1 || manager.Manifest.Text != game.ManifestJson())
+                    throw new Exception("GOG read lost the platform.");
+                Press(manager, Key.F9);
+                await Idle();
+                if (!manager.Outcome.Text.Contains(game.AppIdLabel) || RequestsForGog() != 0)
+                    throw new Exception("GOG verification should only resolve the game.");
+                manager.Close();
+                var removed = Path.Combine(temp.FullName, "gog-removed");
+                Directory.Move(root, removed);
+                await WaitFor(() => launcher.StatusText.Text == UiText.Get("Insert"), "GOG ejection");
+                Directory.Move(removed, root);
+                await WaitFor(() => RequestsForGog() == 1 && !launcher.IsVisible, "GOG auto launch");
+                launcher.ShowWindow();
+                if (!launcher.LaunchButton.IsEnabled || launcher.LaunchTargetText.Text != game.AppIdLabel)
+                    throw new Exception("Missing GOG replay.");
+                launcher.LaunchButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await WaitFor(() => RequestsForGog() == 2 && !launcher.IsVisible, "GOG replay");
+                Console.WriteLine("Passed: mixed library, GOG selection, manual entry, write, read, verify, auto launch and replay.");
             }
             finally
             {
@@ -468,6 +540,7 @@ internal static class WindowChecks
             await CheckStartup(tray: true, splash: false);
             await CheckStartup(tray: false, splash: false);
             await CheckAutoLaunch();
+            await CheckGog();
             window.PresentStartup();
             var splash = app.Windows.OfType<StartupSplash>().Single();
             var duration = Stopwatch.StartNew();

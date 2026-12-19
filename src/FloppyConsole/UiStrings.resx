@@ -42,7 +42,7 @@
   <data name="RetryRead" xml:space="preserve"><value> — espellere e reinserire per riprovare.</value></data>
   <data name="CartridgeReady" xml:space="preserve"><value>Cartuccia pronta. Premi Avvia per giocare.</value></data>
   <data name="ManifestTooLarge" xml:space="preserve"><value>Manifest troppo grande.</value></data>
-  <data name="InvalidManifest" xml:space="preserve"><value>Manifest non valido: richiesti version 1, title, platform steam e appId positivo.</value></data>
+  <data name="InvalidManifest" xml:space="preserve"><value>Manifest non valido. Servono version 1, title, platform steam o gog e appId positivo.</value></data>
   <data name="TitleUnavailable" xml:space="preserve"><value>Titolo non disponibile</value></data>
   <data name="DriveLetter" xml:space="preserve"><value>Specificare una lettera di unità, per esempio A:.</value></data>
   <data name="Arguments" xml:space="preserve"><value>Argomenti: [--drive A: | --test-folder percorso] [--live | --dry-run] [--language it|en] [--tray]</value></data>
@@ -75,28 +75,32 @@
   <data name="StartupFailed" xml:space="preserve"><value>Preferenze salvate. Impossibile modificare l’avvio con Windows.</value></data>
   <data name="Manager" xml:space="preserve"><value>Cartridge Manager</value></data>
   <data name="ManagerShortcut" xml:space="preserve"><value>Cartucce</value></data>
-  <data name="SteamCatalog" xml:space="preserve"><value>LIBRERIA STEAM</value></data>
+  <data name="GameCatalog" xml:space="preserve"><value>LIBRERIA GIOCHI</value></data>
+  <data name="Platform" xml:space="preserve"><value>Piattaforma</value></data>
+  <data name="PlatformFilter" xml:space="preserve"><value>Filtra per piattaforma</value></data>
+  <data name="AllPlatforms" xml:space="preserve"><value>Tutte</value></data>
+  <data name="GogUnavailable" xml:space="preserve"><value>Gioco GOG non disponibile. Controlla l’installazione locale e l’ID.</value></data>
   <data name="CartridgePreview" xml:space="preserve"><value>ANTEPRIMA CARTUCCIA</value></data>
   <data name="GameTitle" xml:space="preserve"><value>Titolo</value></data>
-  <data name="SearchSteam" xml:space="preserve"><value>Cerca titolo o AppID</value></data>
+  <data name="SearchGames" xml:space="preserve"><value>Cerca titolo o ID</value></data>
   <data name="ManualEntry" xml:space="preserve"><value>Manuale</value></data>
   <data name="Refresh" xml:space="preserve"><value>Aggiorna</value></data>
   <data name="CopyManifest" xml:space="preserve"><value>Copia JSON</value></data>
   <data name="Close" xml:space="preserve"><value>Chiudi</value></data>
-  <data name="Scanning" xml:space="preserve"><value>Lettura delle librerie Steam…</value></data>
-  <data name="EmptyLibrary" xml:space="preserve"><value>Nessuna app Steam installata trovata. Premi F4 per inserire i dati a mano.</value></data>
+  <data name="Scanning" xml:space="preserve"><value>Lettura librerie…</value></data>
+  <data name="EmptyLibrary" xml:space="preserve"><value>Nessun gioco trovato. Premi F4 per inserire i dati a mano.</value></data>
   <data name="NoMatches" xml:space="preserve"><value>Nessun risultato.</value></data>
   <data name="ScanFailed" xml:space="preserve"><value>Lettura non riuscita. Riprova con F5 o usa F4 per inserire i dati a mano.</value></data>
-  <data name="SkippedFiles" xml:space="preserve"><value>Alcuni file di Steam non sono leggibili.</value></data>
+  <data name="SkippedFiles" xml:space="preserve"><value>Alcune installazioni non sono leggibili.</value></data>
   <data name="SelectGame" xml:space="preserve"><value>Seleziona un gioco</value></data>
-  <data name="ManualPrompt" xml:space="preserve"><value>Inserisci il titolo e un AppID Steam valido.</value></data>
+  <data name="ManualPrompt" xml:space="preserve"><value>Inserisci titolo, piattaforma e ID del gioco.</value></data>
   <data name="InvalidGameTitle" xml:space="preserve"><value>Il titolo deve contenere da 1 a 100 caratteri.</value></data>
-  <data name="InvalidGameId" xml:space="preserve"><value>Usa un AppID da 1 a 4294967295.</value></data>
+  <data name="InvalidGameId" xml:space="preserve"><value>Usa un ID da 1 a 4294967295.</value></data>
   <data name="ManifestCopied" xml:space="preserve"><value>JSON copiato negli appunti.</value></data>
   <data name="ClipboardFailed" xml:space="preserve"><value>Appunti non disponibili. Riprova.</value></data>
   <data name="Export" xml:space="preserve"><value>Esporta</value></data>
   <data name="ExportFolder" xml:space="preserve"><value>CARTELLA DI ESPORTAZIONE</value></data>
-  <data name="ExportHint" xml:space="preserve"><value>Un file per gioco in Titolo [AppID]. I file esistenti vengono saltati.</value></data>
+  <data name="ExportHint" xml:space="preserve"><value>Una cartella per gioco. Gli ID GOG hanno il prefisso GOG. I file esistenti vengono saltati.</value></data>
   <data name="ExportOne" xml:space="preserve"><value>Selezione</value></data>
   <data name="ExportAll" xml:space="preserve"><value>Tutta la libreria</value></data>
   <data name="Browse" xml:space="preserve"><value>Sfoglia</value></data>
@@ -124,9 +128,9 @@
   <data name="MissingManifest" xml:space="preserve"><value>Nessun cartridge.json nella destinazione selezionata.</value></data>
   <data name="ReadBackFailed" xml:space="preserve"><value>La rilettura non corrisponde alla cartuccia scritta.</value></data>
   <data name="SeparateFolders" xml:space="preserve"><value>Scegli una cartella di esportazione separata dal floppy simulato.</value></data>
-  <data name="ReadOk" xml:space="preserve"><value>Cartuccia valida • {0} • Steam AppID {1}</value></data>
+  <data name="ReadOk" xml:space="preserve"><value>Cartuccia valida • {0} • {1}</value></data>
   <data name="Verified" xml:space="preserve"><value>DRY RUN OK • {0} • {1}</value></data>
-  <data name="WriteOk" xml:space="preserve"><value>Scrittura e rilettura riuscite • Steam AppID {0}</value></data>
+  <data name="WriteOk" xml:space="preserve"><value>Scrittura e rilettura riuscite • {0}</value></data>
   <data name="ReinsertFolder" xml:space="preserve"><value>Rinomina e ripristina la cartella per il lancio.</value></data>
   <data name="ExportSummary" xml:space="preserve"><value>Creati {0}   Esistenti {1}   Errori {2}</value></data>
   <data name="OperationFailed" xml:space="preserve"><value>Operazione non riuscita. Controlla il percorso e i permessi.</value></data>

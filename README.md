@@ -4,9 +4,9 @@
 
 [![CI](https://github.com/Tzune85/floppy-console/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Tzune85/floppy-console/actions/workflows/ci.yml) · [Downloads and releases](https://github.com/Tzune85/floppy-console/releases) · [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE) · [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/tzune85)
 
-Turn physical 3.5-inch floppy disks into game cartridges for modern PC gaming. Insert a disk, confirm the launch in a DOS-inspired interface, and let Steam start the game.
+Turn physical 3.5-inch floppy disks into game cartridges for modern PC gaming. Insert a disk and launch a Steam or GOG game from a DOS-inspired interface.
 
-Floppy Console does not store games on floppy disks. Each disk holds a tiny manifest identifying a game already available through Steam. The game itself remains on your PC.
+Floppy Console does not store games on floppy disks. Each disk holds a tiny manifest identifying the platform and game. The game itself remains on your PC.
 
 ## Current status — MVP
 
@@ -14,11 +14,11 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 - DOS-inspired interface with pixel-art diskette, custom title bar, application/tray icon, event log and keyboard shortcuts.
 - An optional silent startup splash shows the assembly version and animated blocks for about two seconds. Monitoring starts immediately. Opening the launcher or receiving a cartridge prompt or disk error dismisses the splash early.
 - Press **F1** or choose **Impostazioni** / **Settings** in the tray menu to customize the launcher.
-- Manual startup opens the launcher after the splash, or immediately if the splash is disabled. Windows sign-in leaves it in the notification area. A detected cartridge opens a launch prompt. If Windows prevents focus stealing, the taskbar or tray notification can signal the prompt.
-- Press **F3** to search Steam titles, export manifests and manage cartridges on the configured removable drive or in a simulated folder. Physical media support is experimental.
+- Manual startup opens the launcher after the splash, or immediately if the splash is disabled. Windows sign-in leaves it in the notification area. By default a detected cartridge opens a launch prompt. If Windows prevents focus stealing, the taskbar or tray notification can signal the prompt.
+- Press **F3** to search Steam and GOG titles, export manifests and manage cartridges on the configured removable drive or in a simulated folder. Physical media support is experimental.
 - Manual confirmation by default, optional automatic launch on insertion, animated progress blocks and a four-note 8-bit launch chime.
 - Red `DISK READ ERROR` and a descending two-note sound for missing, unreadable or invalid manifests, once per observed insertion.
-- Steam launch support, using a validated AppID.
+- Launch Steam games by AppID or GOG games by their locally registered game ID.
 - Live launching by default for physical drives, with an explicit dry-run option and a simulated drive for development without floppy hardware. The development UI shows a `DRY RUN` badge only when actual launching is disabled; normal live mode has no badge.
 - Physical drive status, including media format/capacity when reported by Windows.
 
@@ -26,7 +26,7 @@ Floppy Console does not store games on floppy disks. Each disk holds a tiny mani
 
 The development launcher supports Italian (default) and English via `--language en` or `--language it`. Technical DOS-style labels such as `DRY RUN`, `DISK READ ERROR` and `Steam AppID` remain shared. Windows/.NET exception details may follow the system language.
 
-Cartridge Manager and the new manual startup behavior are in development. [v0.4.0](https://github.com/Tzune85/floppy-console/releases/tag/v0.4.0) starts in the notification area on every launch.
+GOG support is available in this development build. [v0.4.0](https://github.com/Tzune85/floppy-console/releases/tag/v0.4.0) starts in the notification area on every launch.
 
 ## Download and run
 
@@ -36,7 +36,7 @@ Cartridge Manager and the new manual startup behavior are in development. [v0.4.
 
 The ZIP is the portable, self-contained Windows x64 application package. It also contains the Steam cartridge exporter and README. No .NET installation or installer is needed to run the published executable. The GitHub Packages registry (NuGet/npm/container packages) is not used for this desktop application.
 
-Double-clicking the executable starts monitoring the saved physical drive in live mode (A: on first use). By default, press **Enter** to launch a game. To test a physical drive without launching Steam, open PowerShell in the extracted folder:
+Double-clicking the executable starts monitoring the saved physical drive in live mode (A: on first use). By default, press **Enter** to launch a game. To test a physical drive without starting a game, open PowerShell in the extracted folder:
 
 ```powershell
 .\FloppyConsole.exe --drive A: --dry-run
@@ -54,7 +54,8 @@ Replace the example folder with an existing exported cartridge directory. Confir
 
 - Windows 11.
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to build and run from source. `global.json` selects .NET 10.0.100 or a later stable .NET 10 feature band/patch; prerelease SDKs are excluded.
-- Steam and access to the selected game for live launching; install the game in advance for immediate play.
+- For Steam, install Steam and make sure you have access to the selected game.
+- For GOG, install the game locally with a Windows registration as described below. Floppy Console starts the registered executable directly.
 - Optional: a USB floppy drive and compatible, readable floppy disks.
 
 Install the SDK if needed, then open a new PowerShell terminal:
@@ -86,19 +87,33 @@ A cartridge is a floppy disk containing a file named `cartridge.json` in its roo
 | --- | --- |
 | `version` | Must be 1 |
 | `title` | Non-blank game title, at most 100 characters |
-| `platform` | `steam` (case-insensitive) |
-| `appId` | Positive unsigned 32-bit Steam AppID |
+| `platform` | `steam` or `gog` (case-insensitive) |
+| `appId` | Positive unsigned 32-bit Steam AppID or GOG game ID |
 
-In the development build, the manifest must be UTF-8, with or without a UTF-8 BOM. The 4 KiB limit includes the BOM. UTF-16 is not supported. The original title is retained for cartridge validation; visible titles collapse whitespace/control characters and omit invisible Unicode formatting characters (including bidi controls). Titles consisting entirely of removed characters display a fallback label. No executable, shortcut or script is required on the disk. Use the export script below to prepare local manifests; an integrated writer is planned.
+In the development build, the manifest must be UTF-8, with or without a UTF-8 BOM. The 4 KiB limit includes the BOM. UTF-16 is not supported. The original title is retained for cartridge validation; visible titles collapse whitespace/control characters and omit invisible Unicode formatting characters (including bidi controls). Titles consisting entirely of removed characters display a fallback label. No executable, shortcut or script is required on the disk. Use F3 to create either type of cartridge. Existing Steam manifests work unchanged.
 
 ## Cartridge Manager
 
-Open **Cartucce** / **Cartridges** with **F3** or choose **Cartridge Manager** from the tray. Type part of a title or a Steam AppID and select an entry to preview its version 1 `cartridge.json`. Hover over the AppID to check the Steam URI.
+Open **Cartucce** / **Cartridges** with **F3** or choose **Cartridge Manager** from the tray. Choose **All**, **STEAM** or **GOG** beside the search box. Search by title or numeric ID and select an entry to preview its version 1 `cartridge.json`. The platform and ID together identify a game.
 
-- **F4** starts a manual entry. Enter a title of 1–100 characters and a decimal Steam AppID from 1 to 4294967295. You can also edit a selection. Check the ID yourself, as the manager cannot verify a title against Steam.
-- **F5** refreshes the installed applications. Discovery reads local Steam library and app manifests on fixed drives in the background. It skips linked directories, checks installation folders and lists each AppID once. Steam tools and runtimes may also appear.
+- **F4** starts a manual entry. Enter a title of 1–100 characters, choose the platform and enter a decimal ID from 1 to 4294967295. You can also edit a selection. Check the ID yourself. The title is a display label.
+- **F5** refreshes the installed applications. GOG discovery uses the local installer registrations described below. Steam discovery reads local Steam library and app manifests on fixed drives in the background. It skips linked directories, checks installation folders and lists each AppID once. Steam tools and runtimes may also appear.
 - **F8** copies a valid JSON preview to the clipboard. **Esc** cancels an open confirmation or closes the manager.
-- **Ctrl+E** opens the export panel. Choose **Selection** for the current preview, including a manual entry, or **Entire library** for all discovered apps regardless of the search filter. Exports go to `Title [AppID]\cartridge.json` under the displayed folder. The default is `cartridges` beside the executable. When developing, choose the repository's ignored `cartridges` folder to share exports with the PowerShell helper. Existing files are skipped. The result shows created, existing and failed counts.
+- **Ctrl+E** opens the export panel. Choose **Selection** for the current preview, including a manual entry, or **Entire library** for all discovered apps regardless of search and platform filters. Steam exports go to `Title [AppID]\cartridge.json` and GOG exports to `Title [GOG ID]\cartridge.json` (for example `Example [GOG 400]\cartridge.json`) under the displayed folder. The default is `cartridges` beside the executable. When developing, choose the repository's ignored `cartridges` folder to share exports with the PowerShell helper. Existing files are skipped. The result shows created, existing and failed counts.
+
+### GOG games
+
+Select **GOG** in the library filter and choose a game. The manager fills in the registered game ID. A GOG cartridge has the same four fields as a Steam cartridge. This example uses a sample ID.
+
+```json
+{ "version": 1, "title": "Example", "platform": "gog", "appId": 400 }
+```
+
+Floppy Console checks the 32-bit and 64-bit views of `HKLM\SOFTWARE\GOG.com\Games`. The numeric key must match `gameID`. Discovery skips entries without an executable, including typical DLC entries. Portable copies or installations without a compatible registration cannot launch. F4 can prepare a cartridge for another PC, but it does not register a new launch target.
+
+On each launch or verification the app looks up the ID again. The registered `.exe` and working directory must be inside the registered game folder on a fixed local drive, without links or junctions. Only the local installation supplies launch arguments. The app starts the executable directly without a command shell. A game's own launcher may still appear. The check confirms the target exists, not that the game will start successfully.
+
+To try it without a physical reader, start with an absent `test-drive` folder, run `dotnet run --project .\src\FloppyConsole -- --test-folder .\test-drive --dry-run`, select a GOG game in F3 and confirm F7. F6 should show **GOG** and the game ID. F9 should show **DRY RUN OK**. Close the manager and simulate ejection and reinsertion as described below.
 
 ### Choose the destination
 
@@ -108,9 +123,9 @@ Choose **Simulate** to work in a local folder while the launcher continues monit
 
 | Key | Action |
 | --- | --- |
-| **F6** | Read the selected destination's root `cartridge.json`, validate it and load its title, Steam AppID and manifest preview. |
-| **F7** | Review the destination, title and AppID. Confirm creation or explicitly approve replacement. The manager stages the file, checks for changes since confirmation and reads it back after writing. |
-| **F9** | Read and revalidate the cartridge in dry run. The result shows the fixed Steam URI. This never dispatches to Steam, even with `--live`. |
+| **F6** | Read the selected destination's root `cartridge.json`, validate it and load its title, platform, numeric ID and manifest preview. This also works for games missing on this PC. |
+| **F7** | Review the destination, title, platform and ID. Confirm creation or explicitly approve replacement. The manager stages the file, checks for changes since confirmation and reads it back after writing. |
+| **F9** | Read and revalidate the cartridge in dry run. For Steam, preview the fixed URI. For GOG, verify the registered local executable is available and show the game ID. F9 never starts a game, even with `--live`. |
 
 **Dry run disables game launches. F7 still writes to the selected disk after confirmation.** Use a formatted, writable disk with space for a temporary file. The manager never formats a disk. It compares the volume serial and the previous manifest before publishing a physical write. These checks cannot identify every swap. Keep the disk inserted until the operation completes. Files larger than 4 KiB are rejected even for replacement. F9 checks the manifest and simulated launch target only. It cannot certify media health or ownership of a game.
 
@@ -148,7 +163,7 @@ cartridges/
 
 The output is UTF-8 without a BOM and follows the version 1 cartridge format. Duplicate AppIDs in the selected libraries are consolidated and existing output files are not overwritten. New manifests are staged and renamed only after the write succeeds. The entire `cartridges/` directory is ignored by Git. No games are copied, no network requests are made, and no floppy is written automatically. Copy the desired `cartridge.json` to the root of a floppy yourself.
 
-The script uses Steam's installed-state flag and checks the installation directory. Steam app manifests can also represent tools, runtimes or dedicated servers; review the exported files before using them. Other launchers are not supported yet. The exporter has been manually verified on Windows across three Steam libraries: 21 manifests generated with no reported errors. A No Man's Sky manifest was also checked in the launcher. P4 exporter regression fixtures passed in CI and locally, and the maintainer repeated real discovery across three Steam libraries with 21 manifests created and zero failures.
+The script uses Steam's installed-state flag and checks the installation directory. Steam app manifests can also represent tools, runtimes or dedicated servers; review the exported files before using them. This standalone script is Steam-only. Use F3 for GOG. The exporter has been manually verified on Windows across three Steam libraries: 21 manifests generated with no reported errors. A No Man's Sky manifest was also checked in the launcher. P4 exporter regression fixtures passed in CI and locally, and the maintainer repeated real discovery across three Steam libraries with 21 manifests created and zero failures.
 
 ## Try it without a floppy drive
 
@@ -196,7 +211,7 @@ dotnet run --project .\src\FloppyConsole -- --drive A: --dry-run
 ```
 
 3. Use a spare, formatted floppy. Press **F2** to pause polling before inserting a blank disk to avoid the missing-manifest alert. Open **F3** and check the drive letter under **Physical drive**.
-4. Select a game, press **F7** and review the destination and any overwrite warning before confirming. Wait for successful read-back. Use **F6** to inspect and **F9** to verify without dispatching to Steam.
+4. Select a game, press **F7** and review the destination and any overwrite warning before confirming. Wait for successful read-back. Use **F6** to inspect and **F9** to verify without starting the game.
 5. Close the manager and resume polling with **F2** if paused. Remove the disk for at least 12 seconds and wait for observed removal before reinserting. Confirm the dry-run launch if prompted. Reopen the launcher from the tray to try another manual launch with the same disk.
 
 Once dry-run testing succeeds, enable real launching:
@@ -223,11 +238,11 @@ Open **Settings** from the tray, the launcher footer or **F1**. Use **Tab** to m
 
 Preferences are stored in `%LOCALAPPDATA%\FloppyConsole\settings.json`. If this file is invalid, the launcher logs the problem and uses defaults until you save again. The panel shows saved preferences. Command-line options override them for the current process only. Live mode, dry run and simulation paths are never saved.
 
-**Automatic game launch** is optional. In **F1 → Game launch**, select **Launch automatically when I insert a floppy** and save. Use trusted cartridges only. The title is supplied by the disk and Steam receives the numeric AppID. The launcher still checks the manifest again immediately before requesting launch. Sound and animation follow their own settings.
+**Automatic game launch** is optional. In **F1 → Game launch**, select **Launch automatically when I insert a floppy** and save. Use trusted cartridges only. The title is supplied by the disk. The platform and numeric ID select the target. The launcher still checks the manifest again immediately before requesting launch. Sound and animation follow their own settings.
 
 - Wait for the monitor to see an empty drive, then insert a valid cartridge. The launcher sends one request and returns to the tray.
 - A disk already present when monitoring starts (including Windows sign-in or resuming after a pause) cannot launch automatically. Pending prompts, insertions detected with Cartridge Manager open and replays from the tray require confirmation. Closing the manager never launches a pending game.
-- Test with `--dry-run` to log requests without opening Steam. The preference persists across sessions and also applies to folder simulation, including `--test-folder` with `--live`.
+- Test with `--dry-run` to log requests without starting Steam or a GOG game. The preference persists across sessions and also applies to folder simulation, including `--test-folder` with `--live`.
 
 **Start with Windows** uses a separate per-user Windows Run entry named `FloppyConsole`. It starts the current EXE with `--tray`. The saved physical drive is monitored in live mode even if you enabled this option during a simulation. A disk already present at sign-in requires confirmation.
 
@@ -240,12 +255,12 @@ Preferences are stored in `%LOCALAPPDATA%\FloppyConsole\settings.json`. If this 
 | No arguments | Monitor the saved physical drive in live mode (default A:) |
 | `--drive A:` | Select a physical drive (live by default) |
 | `--test-folder <path>` | Simulate media insertion/ejection using a folder (dry run by default) |
-| `--live` | Explicitly enable real Steam requests using the saved confirmation preference |
-| `--dry-run` | Log the request without actually launching Steam |
+| `--live` | Explicitly enable real game launches using the saved confirmation preference |
+| `--dry-run` | Validate the request and log it without starting a game |
 | `--language it` / `--language en` | Override the saved language for this process |
 | `--tray` | Keep the launcher in the notification area after the optional splash |
 
-Choose either a physical drive or a simulated folder, not both. `--live` and `--dry-run` are mutually exclusive. Automated tests explicitly use dry run. The release executable uses the same runtime options as development builds; no separate build mode is needed. The launch animation represents preparation of the request, not the game's actual loading progress. Steam handles game startup.
+Choose either a physical drive or a simulated folder, not both. `--live` and `--dry-run` are mutually exclusive. Automated tests explicitly use dry run. The release executable uses the same runtime options as development builds; no separate build mode is needed. The launch animation represents preparation of the request, not the game's actual loading progress.
 
 ### Controls
 
@@ -261,8 +276,8 @@ Choose either a physical drive or a simulated folder, not both. `--live` and `--
 
 ## Security and hardware limitations
 
-- The application constructs a fixed Steam URI from the validated numeric AppID. It never executes arbitrary programs, scripts, commands or URLs supplied by a floppy.
-- The title is supplied by the manifest, not verified against Steam. Check the displayed AppID before confirmation. The prompt and tray notification use the sanitized display title; the original manifest is still compared during launch revalidation.
+- The application constructs a fixed Steam URI from the validated AppID or looks up the GOG ID in the local machine registry. It never executes arbitrary programs, scripts, commands or URLs supplied by a floppy.
+- The title is supplied by the manifest and can be misleading. Check the platform and ID before confirmation. The prompt and tray notification use the sanitized display title; the original manifest is still compared during launch revalidation.
 - Both dry-run and live modes default to manual confirmation. Every request re-reads the manifest on a worker thread to detect unreadable or changed cartridges.
 - The monitor issues at most one prompt or automatic attempt per observed insertion. Two consecutive absent probes are required before rearming. A reader error breaks the empty-to-ready sequence used for automatic launch.
 - Physical readiness is currently polled every five seconds (one second in folder simulation). Some USB readers may produce mechanical activity, fail to report readiness reliably or miss quick swaps. Windows may report an unreadable or unformatted disk as not ready. On the maintainer's USB reader (Windows 11, A:), an audible click was observed about every five seconds with no disk inserted; it stopped when monitoring was paused. The front LED remained off with the drive empty. The mechanism behind the click, reader model, behavior with media inserted and support for media-change notifications are not yet verified.
@@ -347,7 +362,10 @@ The archive is created under `dist/`, which is ignored by Git. The script extrac
 - [x] Add an experimental removable-drive destination with confirmation, read-back and dry-run verification. Test with simulated volumes.
 - [ ] Verify F6 inspection, overwrite confirmation and F9 dry-run checks on physical media.
 - [ ] Per-cartridge artwork and printable floppy labels.
-- [ ] Optional support for other launchers using locally configured launch targets.
+- [x] GOG discovery, shared manager and launch target checks using local Windows installer registrations.
+- [x] The maintainer verified a live GOG launch with a physical floppy.
+- [ ] Verify GOG automatic launch on insertion and replay from the tray separately on physical media.
+- [ ] Evaluate other launchers using locally configured launch targets.
 - [ ] Optional 3D-printable reader mount/enclosure (hardware measurements required).
 
 These are proposed directions, not features already available.
