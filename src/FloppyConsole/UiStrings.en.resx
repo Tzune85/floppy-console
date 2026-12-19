@@ -45,10 +45,11 @@
   <data name="InvalidManifest" xml:space="preserve"><value>Invalid manifest: expected version 1, title, platform steam and a positive appId.</value></data>
   <data name="TitleUnavailable" xml:space="preserve"><value>Title unavailable</value></data>
   <data name="DriveLetter" xml:space="preserve"><value>Specify a drive letter, for example A:.</value></data>
-  <data name="Arguments" xml:space="preserve"><value>Arguments: [--drive A: | --test-folder path] [--live | --dry-run] [--language it|en]</value></data>
+  <data name="Arguments" xml:space="preserve"><value>Arguments: [--drive A: | --test-folder path] [--live | --dry-run] [--language it|en] [--tray]</value></data>
   <data name="ChangedCartridge" xml:space="preserve"><value>The cartridge has changed.</value></data>
   <data name="ReaderBusy" xml:space="preserve"><value>The drive is still busy with a previous operation.</value></data>
   <data name="ReaderTimeout" xml:space="preserve"><value>Drive operation timed out.</value></data>
+  <data name="WriteTimeout" xml:space="preserve"><value>Timed out. The write may still complete. Read with F6 before retrying.</value></data>
   <data name="Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="StartupGroup" xml:space="preserve"><value>NEXT STARTUP</value></data>
   <data name="Reader" xml:space="preserve"><value>Floppy drive</value></data>
@@ -58,6 +59,10 @@
   <data name="Splash" xml:space="preserve"><value>Startup splash</value></data>
   <data name="StartWithWindows" xml:space="preserve"><value>Start with Windows</value></data>
   <data name="LoginHint" xml:space="preserve"><value>At sign-in, the physical drive runs in live mode.</value></data>
+  <data name="GameLaunchGroup" xml:space="preserve"><value>GAME LAUNCH</value></data>
+  <data name="AutoLaunch" xml:space="preserve"><value>Launch automatically when I insert a floppy</value></data>
+  <data name="AutoLaunchHint" xml:space="preserve"><value>Skip confirmation only for new insertions. If the disk is already present at startup or the manager is open, press Launch.</value></data>
+  <data name="AutoLaunchLog" xml:space="preserve"><value>Launching cartridge automatically.</value></data>
   <data name="FeedbackGroup" xml:space="preserve"><value>SOUND AND ANIMATION</value></data>
   <data name="Sounds" xml:space="preserve"><value>Game launch and disk error sounds</value></data>
   <data name="LaunchAnimation" xml:space="preserve"><value>Game launch animation</value></data>
@@ -68,4 +73,62 @@
   <data name="SettingsSaveFailed" xml:space="preserve"><value>Could not save settings. Check permissions and try again.</value></data>
   <data name="StartupUnavailable" xml:space="preserve"><value>Windows startup is unavailable.</value></data>
   <data name="StartupFailed" xml:space="preserve"><value>Preferences saved. Could not change Windows startup.</value></data>
+  <data name="Manager" xml:space="preserve"><value>Cartridge Manager</value></data>
+  <data name="ManagerShortcut" xml:space="preserve"><value>Cartridges</value></data>
+  <data name="SteamCatalog" xml:space="preserve"><value>STEAM LIBRARY</value></data>
+  <data name="CartridgePreview" xml:space="preserve"><value>CARTRIDGE PREVIEW</value></data>
+  <data name="GameTitle" xml:space="preserve"><value>Title</value></data>
+  <data name="SearchSteam" xml:space="preserve"><value>Search title or AppID</value></data>
+  <data name="ManualEntry" xml:space="preserve"><value>Manual entry</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="CopyManifest" xml:space="preserve"><value>Copy JSON</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Scanning" xml:space="preserve"><value>Reading Steam libraries…</value></data>
+  <data name="EmptyLibrary" xml:space="preserve"><value>No installed Steam apps found. Press F4 to enter details manually.</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>No matches.</value></data>
+  <data name="ScanFailed" xml:space="preserve"><value>Could not read the library. Press F5 to retry or F4 to enter details manually.</value></data>
+  <data name="SkippedFiles" xml:space="preserve"><value>Some Steam files could not be read.</value></data>
+  <data name="SelectGame" xml:space="preserve"><value>Select a game</value></data>
+  <data name="ManualPrompt" xml:space="preserve"><value>Enter a title and a valid Steam AppID.</value></data>
+  <data name="InvalidGameTitle" xml:space="preserve"><value>The title must contain 1 to 100 characters.</value></data>
+  <data name="InvalidGameId" xml:space="preserve"><value>Enter an AppID from 1 to 4294967295.</value></data>
+  <data name="ManifestCopied" xml:space="preserve"><value>JSON copied to clipboard.</value></data>
+  <data name="ClipboardFailed" xml:space="preserve"><value>Clipboard unavailable. Try again.</value></data>
+  <data name="Export" xml:space="preserve"><value>Export</value></data>
+  <data name="ExportFolder" xml:space="preserve"><value>EXPORT FOLDER</value></data>
+  <data name="ExportHint" xml:space="preserve"><value>One file per game under Title [AppID]. Existing files are skipped.</value></data>
+  <data name="ExportOne" xml:space="preserve"><value>Selection</value></data>
+  <data name="ExportAll" xml:space="preserve"><value>Entire library</value></data>
+  <data name="Browse" xml:space="preserve"><value>Browse</value></data>
+  <data name="SimFolder" xml:space="preserve"><value>SIMULATED FOLDER</value></data>
+  <data name="ReadSlot" xml:space="preserve"><value>Read</value></data>
+  <data name="WriteSlot" xml:space="preserve"><value>Write</value></data>
+  <data name="VerifySlot" xml:space="preserve"><value>Verify</value></data>
+  <data name="WriteTitle" xml:space="preserve"><value>WRITE CARTRIDGE</value></data>
+  <data name="CreatePrompt" xml:space="preserve"><value>Create cartridge.json in this folder?</value></data>
+  <data name="OverwritePrompt" xml:space="preserve"><value>The file already exists. Replace it? Its previous contents will be lost.</value></data>
+  <data name="Overwrite" xml:space="preserve"><value>Replace</value></data>
+  <data name="IoBusy" xml:space="preserve"><value>Working…</value></data>
+  <data name="UnsafeFolder" xml:space="preserve"><value>Use a subfolder on a local fixed drive without links.</value></data>
+  <data name="PhysicalReader" xml:space="preserve"><value>PHYSICAL DRIVE</value></data>
+  <data name="SwitchToFolder" xml:space="preserve"><value>Simulate</value></data>
+  <data name="SwitchToReader" xml:space="preserve"><value>Reader</value></data>
+  <data name="PhysicalWarning" xml:space="preserve"><value>This writes to a real disk. Leave it inserted until the operation finishes.</value></data>
+  <data name="NotRemovable" xml:space="preserve"><value>Select a removable drive in F1 and restart the app.</value></data>
+  <data name="MediaNotReady" xml:space="preserve"><value>Disk not ready. Insert a readable, formatted disk.</value></data>
+  <data name="AccessDenied" xml:space="preserve"><value>Access denied. Check permissions and write protection.</value></data>
+  <data name="WriteProtected" xml:space="preserve"><value>Disk is write-protected.</value></data>
+  <data name="DiskFull" xml:space="preserve"><value>Not enough free space to write the new manifest.</value></data>
+  <data name="MediaError" xml:space="preserve"><value>Disk access error. Check the disk and reader.</value></data>
+  <data name="UnsafeManifest" xml:space="preserve"><value>cartridge.json must be a regular file, not a link.</value></data>
+  <data name="MissingManifest" xml:space="preserve"><value>No cartridge.json at the selected destination.</value></data>
+  <data name="ReadBackFailed" xml:space="preserve"><value>The cartridge read back does not match the one written.</value></data>
+  <data name="SeparateFolders" xml:space="preserve"><value>Choose an export folder separate from the simulated floppy.</value></data>
+  <data name="ReadOk" xml:space="preserve"><value>Valid cartridge • {0} • Steam AppID {1}</value></data>
+  <data name="Verified" xml:space="preserve"><value>DRY RUN OK • {0} • {1}</value></data>
+  <data name="WriteOk" xml:space="preserve"><value>Write and read-back successful • Steam AppID {0}</value></data>
+  <data name="ReinsertFolder" xml:space="preserve"><value>Rename and restore the folder for a launch prompt.</value></data>
+  <data name="ExportSummary" xml:space="preserve"><value>Created {0}   Existing {1}   Failed {2}</value></data>
+  <data name="OperationFailed" xml:space="preserve"><value>Operation failed. Check the path and permissions.</value></data>
+  <data name="BadJson" xml:space="preserve"><value>cartridge.json contains invalid JSON.</value></data>
 </root>

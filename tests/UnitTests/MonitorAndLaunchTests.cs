@@ -37,6 +37,26 @@ public class MonitorAndLaunchTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task OnlyAnObservedEmptyToReadyTransitionCountsAsNew(bool readerError)
+    {
+        var probe = new Probe { Ready = () => false };
+        var reports = new List<DriveUpdate>();
+        var monitor = new CartridgeMonitor(Simulation, reports.Add, new DriveAccess(probe));
+        await monitor.PollAsync(default);
+        if (readerError)
+        {
+            probe.Ready = () => throw new IOException("transient");
+            await monitor.PollAsync(default);
+        }
+        probe.Ready = () => true;
+        await monitor.PollAsync(default);
+        await monitor.PollAsync(default);
+        Assert.AreEqual(!readerError, reports.Single(r => r.State == DriveState.Ready).NewInsertion);
+    }
+
+    [TestMethod]
     public async Task ReaderErrorsDoNotRearmOrRepeatAndBreakConsecutiveAbsences()
     {
         var probe = new Probe();
@@ -59,6 +79,8 @@ public class MonitorAndLaunchTests
         await monitor.PollAsync(default);
         await monitor.PollAsync(default);
         Assert.AreEqual(2, reports.Count(r => r.State == DriveState.Ready));
+        Assert.IsFalse(reports.First(r => r.State == DriveState.Ready).NewInsertion);
+        Assert.IsTrue(reports.Last(r => r.State == DriveState.Ready).NewInsertion);
         Assert.AreEqual(1, reports.Count(r => r.State == DriveState.Ejected));
     }
 

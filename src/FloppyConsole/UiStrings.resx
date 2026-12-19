@@ -45,10 +45,11 @@
   <data name="InvalidManifest" xml:space="preserve"><value>Manifest non valido: richiesti version 1, title, platform steam e appId positivo.</value></data>
   <data name="TitleUnavailable" xml:space="preserve"><value>Titolo non disponibile</value></data>
   <data name="DriveLetter" xml:space="preserve"><value>Specificare una lettera di unità, per esempio A:.</value></data>
-  <data name="Arguments" xml:space="preserve"><value>Argomenti: [--drive A: | --test-folder percorso] [--live | --dry-run] [--language it|en]</value></data>
+  <data name="Arguments" xml:space="preserve"><value>Argomenti: [--drive A: | --test-folder percorso] [--live | --dry-run] [--language it|en] [--tray]</value></data>
   <data name="ChangedCartridge" xml:space="preserve"><value>La cartuccia è cambiata.</value></data>
   <data name="ReaderBusy" xml:space="preserve"><value>Il lettore è ancora occupato da una precedente operazione.</value></data>
   <data name="ReaderTimeout" xml:space="preserve"><value>Tempo massimo di attesa del lettore superato.</value></data>
+  <data name="WriteTimeout" xml:space="preserve"><value>Tempo scaduto. La scrittura potrebbe completarsi. Rileggi con F6 prima di riprovare.</value></data>
   <data name="Settings" xml:space="preserve"><value>Impostazioni</value></data>
   <data name="StartupGroup" xml:space="preserve"><value>AL PROSSIMO AVVIO</value></data>
   <data name="Reader" xml:space="preserve"><value>Lettore floppy</value></data>
@@ -58,6 +59,10 @@
   <data name="Splash" xml:space="preserve"><value>Schermata iniziale</value></data>
   <data name="StartWithWindows" xml:space="preserve"><value>Avvia con Windows</value></data>
   <data name="LoginHint" xml:space="preserve"><value>All’accesso usa il lettore fisico in modalità live.</value></data>
+  <data name="GameLaunchGroup" xml:space="preserve"><value>AVVIO DEL GIOCO</value></data>
+  <data name="AutoLaunch" xml:space="preserve"><value>Avvia automaticamente quando inserisco il floppy</value></data>
+  <data name="AutoLaunchHint" xml:space="preserve"><value>Salta la conferma solo per i nuovi inserimenti. Se il disco è già presente all’avvio o il manager è aperto, premi Avvia.</value></data>
+  <data name="AutoLaunchLog" xml:space="preserve"><value>Avvio automatico della cartuccia.</value></data>
   <data name="FeedbackGroup" xml:space="preserve"><value>SUONI E ANIMAZIONI</value></data>
   <data name="Sounds" xml:space="preserve"><value>Suoni di avvio gioco ed errore disco</value></data>
   <data name="LaunchAnimation" xml:space="preserve"><value>Animazione di avvio del gioco</value></data>
@@ -68,4 +73,62 @@
   <data name="SettingsSaveFailed" xml:space="preserve"><value>Salvataggio non riuscito. Controlla i permessi e riprova.</value></data>
   <data name="StartupUnavailable" xml:space="preserve"><value>Avvio con Windows non disponibile.</value></data>
   <data name="StartupFailed" xml:space="preserve"><value>Preferenze salvate. Impossibile modificare l’avvio con Windows.</value></data>
+  <data name="Manager" xml:space="preserve"><value>Cartridge Manager</value></data>
+  <data name="ManagerShortcut" xml:space="preserve"><value>Cartucce</value></data>
+  <data name="SteamCatalog" xml:space="preserve"><value>LIBRERIA STEAM</value></data>
+  <data name="CartridgePreview" xml:space="preserve"><value>ANTEPRIMA CARTUCCIA</value></data>
+  <data name="GameTitle" xml:space="preserve"><value>Titolo</value></data>
+  <data name="SearchSteam" xml:space="preserve"><value>Cerca titolo o AppID</value></data>
+  <data name="ManualEntry" xml:space="preserve"><value>Manuale</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Aggiorna</value></data>
+  <data name="CopyManifest" xml:space="preserve"><value>Copia JSON</value></data>
+  <data name="Close" xml:space="preserve"><value>Chiudi</value></data>
+  <data name="Scanning" xml:space="preserve"><value>Lettura delle librerie Steam…</value></data>
+  <data name="EmptyLibrary" xml:space="preserve"><value>Nessuna app Steam installata trovata. Premi F4 per inserire i dati a mano.</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>Nessun risultato.</value></data>
+  <data name="ScanFailed" xml:space="preserve"><value>Lettura non riuscita. Riprova con F5 o usa F4 per inserire i dati a mano.</value></data>
+  <data name="SkippedFiles" xml:space="preserve"><value>Alcuni file di Steam non sono leggibili.</value></data>
+  <data name="SelectGame" xml:space="preserve"><value>Seleziona un gioco</value></data>
+  <data name="ManualPrompt" xml:space="preserve"><value>Inserisci il titolo e un AppID Steam valido.</value></data>
+  <data name="InvalidGameTitle" xml:space="preserve"><value>Il titolo deve contenere da 1 a 100 caratteri.</value></data>
+  <data name="InvalidGameId" xml:space="preserve"><value>Usa un AppID da 1 a 4294967295.</value></data>
+  <data name="ManifestCopied" xml:space="preserve"><value>JSON copiato negli appunti.</value></data>
+  <data name="ClipboardFailed" xml:space="preserve"><value>Appunti non disponibili. Riprova.</value></data>
+  <data name="Export" xml:space="preserve"><value>Esporta</value></data>
+  <data name="ExportFolder" xml:space="preserve"><value>CARTELLA DI ESPORTAZIONE</value></data>
+  <data name="ExportHint" xml:space="preserve"><value>Un file per gioco in Titolo [AppID]. I file esistenti vengono saltati.</value></data>
+  <data name="ExportOne" xml:space="preserve"><value>Selezione</value></data>
+  <data name="ExportAll" xml:space="preserve"><value>Tutta la libreria</value></data>
+  <data name="Browse" xml:space="preserve"><value>Sfoglia</value></data>
+  <data name="SimFolder" xml:space="preserve"><value>CARTELLA SIMULATA</value></data>
+  <data name="ReadSlot" xml:space="preserve"><value>Leggi</value></data>
+  <data name="WriteSlot" xml:space="preserve"><value>Scrivi</value></data>
+  <data name="VerifySlot" xml:space="preserve"><value>Verifica</value></data>
+  <data name="WriteTitle" xml:space="preserve"><value>SCRITTURA CARTUCCIA</value></data>
+  <data name="CreatePrompt" xml:space="preserve"><value>Creare cartridge.json in questa cartella?</value></data>
+  <data name="OverwritePrompt" xml:space="preserve"><value>Il file esiste già. Sostituirlo? Il contenuto precedente andrà perso.</value></data>
+  <data name="Overwrite" xml:space="preserve"><value>Sostituisci</value></data>
+  <data name="IoBusy" xml:space="preserve"><value>Operazione in corso…</value></data>
+  <data name="UnsafeFolder" xml:space="preserve"><value>Usa una sottocartella su disco locale fisso, senza collegamenti.</value></data>
+  <data name="PhysicalReader" xml:space="preserve"><value>LETTORE FISICO</value></data>
+  <data name="SwitchToFolder" xml:space="preserve"><value>Simula</value></data>
+  <data name="SwitchToReader" xml:space="preserve"><value>Lettore</value></data>
+  <data name="PhysicalWarning" xml:space="preserve"><value>Scrittura su disco reale. Non estrarre il disco durante l’operazione.</value></data>
+  <data name="NotRemovable" xml:space="preserve"><value>Seleziona un lettore rimovibile in F1 e riavvia l’app.</value></data>
+  <data name="MediaNotReady" xml:space="preserve"><value>Disco non pronto. Inserisci un disco formattato e leggibile.</value></data>
+  <data name="AccessDenied" xml:space="preserve"><value>Accesso negato. Controlla i permessi e la protezione da scrittura.</value></data>
+  <data name="WriteProtected" xml:space="preserve"><value>Disco protetto da scrittura.</value></data>
+  <data name="DiskFull" xml:space="preserve"><value>Spazio insufficiente per scrivere il nuovo manifest.</value></data>
+  <data name="MediaError" xml:space="preserve"><value>Errore di accesso al disco. Controlla il supporto e il lettore.</value></data>
+  <data name="UnsafeManifest" xml:space="preserve"><value>cartridge.json deve essere un file diretto, senza collegamenti.</value></data>
+  <data name="MissingManifest" xml:space="preserve"><value>Nessun cartridge.json nella destinazione selezionata.</value></data>
+  <data name="ReadBackFailed" xml:space="preserve"><value>La rilettura non corrisponde alla cartuccia scritta.</value></data>
+  <data name="SeparateFolders" xml:space="preserve"><value>Scegli una cartella di esportazione separata dal floppy simulato.</value></data>
+  <data name="ReadOk" xml:space="preserve"><value>Cartuccia valida • {0} • Steam AppID {1}</value></data>
+  <data name="Verified" xml:space="preserve"><value>DRY RUN OK • {0} • {1}</value></data>
+  <data name="WriteOk" xml:space="preserve"><value>Scrittura e rilettura riuscite • Steam AppID {0}</value></data>
+  <data name="ReinsertFolder" xml:space="preserve"><value>Rinomina e ripristina la cartella per il lancio.</value></data>
+  <data name="ExportSummary" xml:space="preserve"><value>Creati {0}   Esistenti {1}   Errori {2}</value></data>
+  <data name="OperationFailed" xml:space="preserve"><value>Operazione non riuscita. Controlla il percorso e i permessi.</value></data>
+  <data name="BadJson" xml:space="preserve"><value>cartridge.json contiene JSON non valido.</value></data>
 </root>

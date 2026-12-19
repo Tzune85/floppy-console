@@ -67,6 +67,7 @@ internal static class WindowChecks
         var store = new SettingsStore(preferences, startup);
         var window = new MainWindow(options, new DriveAccess(probe), store: store)
         {
+            LoadLibrary = _ => new SteamLibrary([new(1, "Portal", "steam", 400), new(1, "Portal 2", "steam", 620)], 0),
             WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000,
             ShowInTaskbar = false, ShowActivated = false
         };
@@ -115,10 +116,12 @@ internal static class WindowChecks
             var dialog = await OpenSettings(); // Reuse the same window.
             if (dialog.Title != (english ? "Settings" : "Impostazioni") || dialog.VersionText.Text != version.Text ||
                 dialog.LanguageChoice.SelectedIndex != 0 || dialog.DriveChoice.SelectedIndex != 0 ||
-                dialog.LoginChoice.IsChecked != false || dialog.SplashChoice.IsChecked != true ||
+                dialog.LoginChoice.IsChecked != false || dialog.AutoLaunchChoice.IsChecked != false ||
+                dialog.SplashChoice.IsChecked != true ||
                 dialog.AnimationChoice.IsChecked != true || dialog.SoundsChoice.IsChecked != true)
                 throw new Exception("Incorrect language or settings defaults.");
             dialog.LoginChoice.IsChecked = true;
+            dialog.AutoLaunchChoice.IsChecked = true;
             dialog.SoundsChoice.IsChecked = false;
             dialog.CancelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (dialog.IsVisible || File.Exists(preferences) || startup.Writes != 0)
@@ -127,16 +130,18 @@ internal static class WindowChecks
             dialog = await OpenSettings();
             dialog.DriveChoice.SelectedIndex = 1;
             dialog.LanguageChoice.SelectedIndex = 1;
+            dialog.AutoLaunchChoice.IsChecked = true;
             dialog.SoundsChoice.IsChecked = dialog.SplashChoice.IsChecked = dialog.AnimationChoice.IsChecked = false;
             dialog.SaveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitFor(() => !dialog.IsVisible, "save settings");
             var (saved, failed) = await Task.Run(store.Load);
             if (failed || saved.Drive != 'B' || saved.Language != "en" || saved.Sounds || saved.Splash ||
-                saved.LaunchAnimation || startup.Writes != 0 || !launch.IsEnabled || Requests() != 1)
+                saved.LaunchAnimation || !saved.AutoLaunch || startup.Writes != 0 || !launch.IsEnabled || Requests() != 1)
                 throw new Exception("Preferences were lost or saving changed the pending offer.");
 
             dialog = await OpenSettings();
             if (dialog.DriveChoice.SelectedIndex != 1 || dialog.LanguageChoice.SelectedIndex != 1 ||
+                dialog.AutoLaunchChoice.IsChecked != true ||
                 dialog.SoundsChoice.IsChecked != false || dialog.Title != (english ? "Settings" : "Impostazioni"))
                 throw new Exception("Settings were not retained or changed the running language.");
             dialog.LoginChoice.IsChecked = true;
@@ -152,14 +157,303 @@ internal static class WindowChecks
             Console.WriteLine("Passed: localized settings, cancel, save, reopen, explicit startup opt-in and pending offer.");
         }
 
-        StartupSplash ShowSplash()
+        static void Press(Window source, Key key)
         {
-            var splash = new StartupSplash(window)
+            var shortcut = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(source),
+                Environment.TickCount, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            source.RaiseEvent(shortcut);
+            if (!shortcut.Handled) throw new Exception($"Unhandled shortcut {key}.");
+        }
+
+        async Task CheckManager()
+        {
+            Press(window, Key.F3);
+            var manager = app.Windows.OfType<ManagerWindow>().Single();
+            await WaitFor(() => manager.Games.Items.Count == 2, "load simulated Steam library");
+            window.ManagerButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (app.Windows.OfType<ManagerWindow>().Single() != manager || manager.VersionText.Text != version.Text)
+                throw new Exception("Cartridge Manager was duplicated or displayed the wrong version.");
+            manager.Search.Text = "tal 2";
+            if (manager.Games.Items.Count != 1 || manager.TitleInput.Text != "Portal 2" ||
+                !Equals(manager.PreviewId.ToolTip, "steam://rungameid/620") || !manager.CopyButton.IsEnabled)
+                throw new Exception("Title search did not update the preview.");
+            manager.Search.Text = "400";
+            if (manager.IdInput.Text != "400") throw new Exception("AppID search failed.");
+            manager.Search.Text = "missing";
+            if (manager.CopyButton.IsEnabled || manager.Manifest.Text != "" || manager.PreviewId.ToolTip != null)
+                throw new Exception("Stale cartridge preview after empty search.");
+            Press(manager, Key.F4);
+            manager.TitleInput.Text = "Manual";
+            manager.IdInput.Text = "4294967296";
+            if (manager.CopyButton.IsEnabled || manager.Feedback.Text != UiText.Get("InvalidGameId"))
+                throw new Exception("Invalid AppID accepted.");
+            manager.IdInput.Text = "42";
+            Press(manager, Key.F5);
+            await WaitFor(() => manager.RefreshButton.IsEnabled, "refresh library");
+            if (!manager.CopyButton.IsEnabled || manager.Manifest.Text != Cartridge.FromSteam("Manual", "42")!.ManifestJson())
+                throw new Exception("Refresh lost manual input.");
+            manager.Close();
+            if (!launch.IsEnabled || Requests() != 0) throw new Exception("Manager changed the pending offer.");
+            CheckTarget("Steam AppID: 1091500", "steam://rungameid/1091500");
+            Console.WriteLine("Passed: F3, Steam search, manual preview, validation, refresh and pending offer.");
+        }
+
+        async Task CheckReaderManager()
+        {
+            // Exercise the physical UI and writer with an injected volume in
+            // a temporary folder. No installed hardware or Steam access.
+            var root = temp.CreateSubdirectory("test-volume").FullName;
+            var drive = new DriveAccess(new DriveProbe(options with { Root = root }));
+            var reader = new CartridgeSlot(root, drive, checkVolume: _ => 41);
+            var manager = new ManagerWindow(window.LoadLibrary, reader)
             {
-                WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000,
+                ShowInTaskbar = false, ShowActivated = false
             };
-            splash.Show();
-            return splash;
+            manager.Show();
+            try
+            {
+                await WaitFor(() => manager.Games.Items.Count == 2, "physical manager library");
+                if (manager.SlotLabel.Text != UiText.Get("PhysicalReader") ||
+                    manager.SlotPath.Text != root || !manager.PickButton.IsVisible)
+                    throw new Exception("Manager did not default to the configured reader.");
+                Press(manager, Key.F7);
+                await WaitFor(() => manager.ConfirmWrite.IsVisible, "physical confirmation");
+                var file = Path.Combine(root, "cartridge.json");
+                if (manager.WritePath.Text != file || !manager.WriteWarning.Text.Contains(UiText.Get("PhysicalWarning")) ||
+                    File.Exists(file)) throw new Exception("Physical write missing destination or explicit warning.");
+                Press(manager, Key.Escape);
+                if (File.Exists(file)) throw new Exception("Cancel changed the disk.");
+                Press(manager, Key.F7);
+                await WaitFor(() => manager.ConfirmWrite.IsVisible, "confirmed physical path");
+                manager.ConfirmWrite.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await WaitFor(() => manager.RefreshButton.IsEnabled, "volume read-back");
+                if (Cartridge.Read(root).AppId != 400 || !manager.Outcome.Text.Contains(UiText.Get("Reinsert")))
+                    throw new Exception("Wrong cartridge or reinsertion hint.");
+                Press(manager, Key.F6);
+                await WaitFor(() => manager.RefreshButton.IsEnabled, "volume read");
+                if (manager.IdInput.Text != "400") throw new Exception("Volume read failed.");
+                Press(manager, Key.F9);
+                await WaitFor(() => manager.RefreshButton.IsEnabled, "volume verification");
+                if (!manager.Outcome.Text.Contains("steam://rungameid/400") || Requests() != 0)
+                    throw new Exception("Volume verification must be a dry run.");
+                Console.WriteLine("Passed: configured reader UI, confirmation, cancel and read-back on a simulated volume.");
+            }
+            finally { manager.Close(); }
+        }
+
+        async Task CheckFolderManager()
+        {
+            Press(window, Key.F3);
+            var manager = app.Windows.OfType<ManagerWindow>().Single();
+            await WaitFor(() => manager.WriteButton.IsEnabled, "manager ready to write");
+            static void Push(Button button)
+            {
+                if (!button.IsEnabled || !button.IsVisible) throw new Exception($"Disabled action {button.Name}");
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+            Task Idle() => WaitFor(() => manager.RefreshButton.IsEnabled, "manager operation");
+            var output = Path.Combine(temp.FullName, "exports");
+            Push(manager.ExportButton);
+            manager.ExportPath.Text = output;
+            Push(manager.ExportOneButton);
+            await Idle();
+            if (Cartridge.Read(Path.Combine(output, "Portal [400]")).AppId != 400)
+                throw new Exception("Wrong single export.");
+            manager.Search.Text = "400";
+            Push(manager.ExportButton);
+            Push(manager.ExportAllButton);
+            await Idle();
+            if (Cartridge.Read(Path.Combine(output, "Portal 2 [620]")).AppId != 620 ||
+                !manager.Outcome.Text.StartsWith(string.Format(UiText.Get("ExportSummary"), 1, 1, 0)))
+                throw new Exception("Bulk export skipped filtered games or overwrote an export.");
+            Press(manager, Key.F7);
+            await WaitFor(() => manager.ConfirmWrite.IsVisible, "create confirmation");
+            if (manager.WritePath.Text != Path.Combine(slot, "cartridge.json"))
+                throw new Exception("Missing destination in confirmation.");
+            Press(manager, Key.Escape);
+            if (Directory.Exists(slot)) throw new Exception("Cancel created a cartridge.");
+
+            // Hold polling so a valid insertion between preview and confirmation
+            // cannot be offered until after the conflicting write has failed.
+            Press(manager, Key.F2);
+            await WaitFor(() => status.Text == UiText.Get("Paused"), "pause before conflicting write");
+            Press(manager, Key.F7);
+            await WaitFor(() => manager.ConfirmWrite.IsVisible, "prepare conflicting write");
+            Directory.Move(disk, slot);
+            Push(manager.ConfirmWrite);
+            await Idle();
+            if (manager.Outcome.Text != UiText.Get("ChangedCartridge") || Cartridge.Read(slot).AppId != 1091500)
+                throw new Exception("A conflicting write should leave the inserted cartridge intact.");
+            Press(manager, Key.F2);
+            if (status.Text == UiText.Get("Reinsert"))
+                throw new Exception("Failed write consumed an insertion that had never been offered.");
+            await WaitFor(() => launch.IsEnabled && status.Text == "Cyberpunk 2077", "offer after failed write");
+            CheckTarget("Steam AppID: 1091500", "steam://rungameid/1091500");
+            if (Requests() != 0) throw new Exception("Failed write launched a game.");
+            Directory.Move(slot, disk);
+            await WaitFor(() => status.Text == UiText.Get("Insert"), "ejection after failed write");
+            Console.WriteLine("Passed: a failed write preserves an unoffered insertion.");
+
+            Press(manager, Key.F7);
+            await WaitFor(() => manager.ConfirmWrite.IsVisible, "repeat confirmation");
+            Push(manager.ConfirmWrite);
+            await Idle();
+            if (!manager.Outcome.Text.StartsWith(string.Format(UiText.Get("WriteOk"), 400)))
+                throw new Exception("Missing read-back confirmation. " + manager.Outcome.Text);
+            await Task.Delay(1300);
+            if (launch.IsEnabled || status.Text != UiText.Get("Reinsert"))
+                throw new Exception("Writing the slot triggered a launch offer.");
+            Press(manager, Key.F4);
+            Press(manager, Key.F6);
+            await Idle();
+            if (manager.IdInput.Text != "400" || manager.TitleInput.Text != "Portal")
+                throw new Exception("F6 failed to read the simulated slot.");
+            Press(manager, Key.F9);
+            await Idle();
+            if (!manager.Outcome.Text.Contains("steam://rungameid/400") || Requests() != 0)
+                throw new Exception("Incorrect F9 dry run.");
+            var removed = Path.Combine(temp.FullName, "removed");
+            Directory.Move(slot, removed);
+            await WaitFor(() => status.Text == UiText.Get("Insert"), "written slot ejection");
+            Directory.Move(removed, slot);
+            await WaitFor(() => launch.IsEnabled && status.Text == "Portal", "written slot reinsertion");
+            CheckTarget("Steam AppID: 400", "steam://rungameid/400");
+            manager.Search.Text = "";
+            manager.Games.SelectedIndex = 1;
+            Press(manager, Key.F7);
+            await WaitFor(() => manager.ConfirmWrite.IsVisible, "overwrite confirmation");
+            if (manager.WriteWarning.Text != UiText.Get("OverwritePrompt")) throw new Exception("Missing warning.");
+            Push(manager.CancelOperation);
+            if (!launch.IsEnabled || Cartridge.Read(slot).AppId != 400)
+                throw new Exception("Cancel lost the original cartridge or offer.");
+            Press(manager, Key.F7);
+            await WaitFor(() => manager.ConfirmWrite.IsVisible, "second overwrite confirmation");
+            Push(manager.ConfirmWrite);
+            await Idle();
+            if (launch.IsEnabled || Cartridge.Read(slot).AppId != 620 || Requests() != 0)
+                throw new Exception("Overwrite left a stale launch offer or failed.");
+            CheckTarget(null);
+            File.WriteAllText(Path.Combine(slot, "cartridge.json"), "{}");
+            Press(manager, Key.F9);
+            await Idle();
+            if (manager.CopyButton.IsEnabled || manager.PreviewId.ToolTip != null ||
+                manager.Outcome.Text != UiText.Get("InvalidManifest"))
+                throw new Exception("Invalid slot left a stale preview.");
+            Press(manager, Key.F2);
+            await WaitFor(() => status.Text == UiText.Get("Paused"), "pause before manager write");
+            manager.Games.SelectedIndex = 0;
+            Press(manager, Key.F7);
+            await WaitFor(() => manager.ConfirmWrite.IsVisible, "paused writer");
+            Push(manager.ConfirmWrite);
+            await Idle();
+            if (status.Text != UiText.Get("Paused") || Cartridge.Read(slot).AppId != 400)
+                throw new Exception("Writing resumed a paused monitor or failed to repair the slot.");
+            Press(manager, Key.F2);
+            await WaitFor(() => status.Text == UiText.Get("Reinsert"), "resume without new launch");
+            manager.Close();
+            Directory.Move(slot, removed);
+            await WaitFor(() => status.Text == UiText.Get("Insert"), "manager cleanup");
+            Console.WriteLine("Passed: export, cancel, write, read-back, dry-run, reinsertion, overwrite and invalid manifest.");
+        }
+
+        async Task CheckStartup(bool tray, bool splash)
+        {
+            var launcher = new MainWindow(options with { StartInTray = tray },
+                settings: new LauncherSettings { Splash = splash }, store: store)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000,
+                ShowInTaskbar = false, ShowActivated = false
+            };
+            try
+            {
+                launcher.PresentStartup();
+                if (splash)
+                    await WaitFor(() => !app.Windows.OfType<StartupSplash>().Any(), "sign-in splash dismissal");
+                if (launcher.IsVisible == tray || app.Windows.OfType<StartupSplash>().Any())
+                    throw new Exception($"Incorrect startup visibility for tray={tray}, splash={splash}.");
+            }
+            finally
+            {
+                launcher.PrepareExit();
+                launcher.Close();
+            }
+        }
+
+        async Task CheckAutoLaunch()
+        {
+            var root = temp.CreateSubdirectory("auto-slot").FullName;
+            var removed = Path.Combine(temp.FullName, "auto-removed");
+            var manifest = Path.Combine(root, "cartridge.json");
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "sample.json"), manifest);
+            var launcher = new MainWindow(options with { Root = root, StartInTray = true },
+                settings: new LauncherSettings { Splash = false, Sounds = false, AutoLaunch = true }, store: store)
+            {
+                LoadLibrary = window.LoadLibrary,
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -16000, Top = -16000,
+                ShowInTaskbar = false, ShowActivated = false
+            };
+            int Launches() => launcher.LogList.Items.Cast<MainWindow.LogEntry>().Count(item =>
+                item.Message == UiText.Get("Simulation") + "steam://rungameid/1091500");
+            async Task Eject()
+            {
+                Directory.Move(root, removed);
+                await WaitFor(() => launcher.StatusText.Text == UiText.Get("Insert"), "auto slot ejection");
+            }
+            try
+            {
+                launcher.PresentStartup();
+                await WaitFor(() => launcher.IsVisible && launcher.LaunchButton.IsEnabled, "manual prompt at sign-in");
+                if (Launches() != 0) throw new Exception("Already inserted disk launched at startup.");
+                await Eject();
+                Press(launcher, Key.F2);
+                await WaitFor(() => launcher.StatusText.Text == UiText.Get("Paused"), "pause empty auto slot");
+                Directory.Move(removed, root);
+                Press(launcher, Key.F2);
+                await WaitFor(() => launcher.LaunchButton.IsEnabled, "manual prompt for disk inserted while paused");
+                if (Launches() != 0) throw new Exception("Resuming launched an already inserted disk.");
+                await Eject();
+                Press(launcher, Key.F3);
+                var manager = app.Windows.OfType<ManagerWindow>().Single();
+                Directory.Move(removed, root);
+                await WaitFor(() => launcher.LaunchButton.IsEnabled, "manual prompt with manager open");
+                manager.Close();
+                await Eject();
+                if (Launches() != 0) throw new Exception("Manager insertion launched a game.");
+
+                launcher.Close();
+                Directory.Move(removed, root);
+                await WaitFor(() => launcher.BootProgress.IsVisible, "automatic animation from tray");
+                if (launcher.LaunchButton.IsEnabled) throw new Exception("Manual launch enabled during auto launch.");
+                await WaitFor(() => Launches() == 1 && !launcher.IsVisible, "one automatic request and tray return");
+                await Task.Delay(1200);
+                launcher.ShowWindow();
+                if (!launcher.LaunchButton.IsEnabled || Launches() != 1)
+                    throw new Exception("Automatic launch repeated or replay unavailable.");
+
+                await Eject();
+                Directory.Move(removed, root);
+                await WaitFor(() => launcher.BootProgress.IsVisible, "automatic animation before pause");
+                Press(launcher, Key.F2);
+                await WaitFor(() => launcher.StatusText.Text == UiText.Get("Paused") && !launcher.BootProgress.IsVisible,
+                    "cancel automatic launch");
+                Press(launcher, Key.F2);
+                await WaitFor(() => launcher.StatusText.Text == UiText.Get("Reinsert"), "no automatic retry after pause");
+                await Eject();
+                if (Launches() != 1) throw new Exception("Paused automatic launch issued a request.");
+                Directory.Move(removed, root);
+                await WaitFor(() => launcher.BootProgress.IsVisible, "automatic animation before swap");
+                File.WriteAllText(manifest, "{}");
+                await WaitFor(() => launcher.StatusText.Text == UiText.Get("LaunchFailed"), "reject stale auto launch");
+                if (Launches() != 1 || launcher.LaunchButton.IsEnabled)
+                    throw new Exception("Stale automatic request or replay.");
+                Console.WriteLine("Passed: manual sign-in, resume and manager offers, automatic insertion, replay, cancellation and stale rejection.");
+            }
+            finally
+            {
+                launcher.PrepareExit();
+                launcher.Close();
+            }
         }
 
         async Task Exercise()
@@ -170,7 +464,12 @@ internal static class WindowChecks
                 throw new Exception("Incorrect language in desktop controls.");
             if (version.Text != "v" + typeof(MainWindow).Assembly.GetName().Version!.ToString(3))
                 throw new Exception("Displayed version does not match the application assembly.");
-            var splash = ShowSplash();
+            await CheckStartup(tray: true, splash: true);
+            await CheckStartup(tray: true, splash: false);
+            await CheckStartup(tray: false, splash: false);
+            await CheckAutoLaunch();
+            window.PresentStartup();
+            var splash = app.Windows.OfType<StartupSplash>().Single();
             var duration = Stopwatch.StartNew();
             if (!splash.IsVisible || splash.ShowActivated || splash.IsActive || splash.ShowInTaskbar ||
                 app.MainWindow != window || splash.VersionText.Text != version.Text ||
@@ -184,9 +483,15 @@ internal static class WindowChecks
                 throw new Exception("Splash closed prematurely or triggered a launch.");
             Console.WriteLine($"Passed: localized startup splash, animated blocks and auto-close ({duration.ElapsedMilliseconds} ms).");
             await WaitFor(() => status.Text == UiText.Get("Insert"), "empty slot");
-            if (window.IsVisible || launch.IsEnabled) throw new Exception("Expected idle tray.");
+            if (!window.IsVisible || launch.IsEnabled) throw new Exception("Expected visible idle launcher.");
+            await CheckReaderManager();
+            await CheckFolderManager();
+            window.CloseButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (window.IsVisible) throw new Exception("X did not hide the idle launcher.");
+            Console.WriteLine("Passed: manual and tray startup with and without splash, X hides the launcher.");
             CheckTarget(null);
-            var interrupted = ShowSplash();
+            window.PresentStartup();
+            var interrupted = app.Windows.OfType<StartupSplash>().Single();
             Directory.Move(blank, slot);
             await WaitFor(() => status.Text == "DISK READ ERROR" && window.IsVisible, "blank disk error from tray");
             if (interrupted.IsVisible) throw new Exception("Splash remained visible over the disk error.");
@@ -206,6 +511,7 @@ internal static class WindowChecks
             CheckTarget("Steam AppID: 1091500", "steam://rungameid/1091500");
             if (!mode.IsVisible || modeText.Text != "DRY RUN")
                 throw new Exception("Dry-run mode must be clearly indicated.");
+            await CheckManager();
             probe.FailReadiness = true;
             int ReaderErrors() => log.Items.Cast<MainWindow.LogEntry>().Count(item => item.Message == "Simulated reader failure");
             await WaitFor(() => ReaderErrors() == 1, "reader failure with pending offer");
@@ -231,6 +537,10 @@ internal static class WindowChecks
                 throw new Exception("Chime playback failed.");
             Directory.Move(slot, disk);
             await WaitFor(() => status.Text == UiText.Get("Insert"), "ejection");
+            window.ShowWindow();
+            if (launch.IsEnabled) throw new Exception("Removed cartridge was available for replay.");
+            CheckTarget(null);
+            window.Close();
             Directory.Move(disk, slot);
             await WaitFor(() => launch.IsEnabled && window.IsVisible, "second insertion");
             Directory.Move(slot, disk);
@@ -244,12 +554,35 @@ internal static class WindowChecks
             CheckTarget("Steam AppID: 400", "steam://rungameid/400");
             await CheckSettings();
             CheckTarget("Steam AppID: 400", "steam://rungameid/400");
+            Click();
+            await WaitFor(() => !window.IsVisible && Requests() == 2, "launch before replay");
+            CheckTarget(null);
+            window.ShowWindow();
+            CheckTarget("Steam AppID: 400", "steam://rungameid/400");
+            if (!launch.IsEnabled || Requests() != 2) throw new Exception("Reopening must require a new confirmation.");
+            Click();
+            Click();
+            await WaitFor(() => !window.IsVisible && Requests() == 3, "manual replay from tray");
+            CheckTarget(null);
+            window.ShowWindow();
+            CheckTarget("Steam AppID: 400", "steam://rungameid/400");
             File.WriteAllText(Path.Combine(slot, "cartridge.json"), "{}");
             Click();
             if (progress.IsVisible) throw new Exception("Launch animation was disabled in settings.");
             await WaitFor(() => status.Text == UiText.Get("LaunchFailed"), "changed manifest");
-            if (!window.IsVisible || launch.IsEnabled || Requests() != 1) throw new Exception("Stale prompt launched.");
+            if (!window.IsVisible || launch.IsEnabled || Requests() != 3) throw new Exception("Stale replay launched.");
             CheckTarget(null);
+            window.Close();
+            window.ShowWindow();
+            if (launch.IsEnabled) throw new Exception("A stale replay was rearmed.");
+            Console.WriteLine("Passed: manual replay from tray, duplicate click suppression and stale replay rejection.");
+            Directory.Move(slot, second);
+            await WaitFor(() => status.Text == UiText.Get("Insert"), "ejection after saving preferences");
+            Directory.Move(disk, slot);
+            await WaitFor(() => Requests() == 4 && !window.IsVisible, "automatic launch without animation after F1 save");
+            window.ShowWindow();
+            CheckTarget("Steam AppID: 1091500", "steam://rungameid/1091500");
+            Press(window, Key.F10);
         }
 
         Exception? failure = null;
@@ -271,7 +604,7 @@ internal static class WindowChecks
                 // The same idempotent cleanup is used by Windows session ending.
                 window.PrepareExit();
                 window.PrepareExit();
-                ((Button)window.FindName("ExitButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (failure is not null) app.Shutdown();
             }
         };
         try { app.Run(); }

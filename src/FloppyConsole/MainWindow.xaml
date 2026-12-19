@@ -152,14 +152,18 @@
 
         <Border Grid.Row="4" Padding="16,5" Background="#19294F" BorderBrush="#577397" BorderThickness="0,1,0,0">
             <DockPanel>
-                <Button x:Name="ExitButton" DockPanel.Dock="Right" Content="{x:Static local:UiText.Exit}" Tag="F10" Click="Exit_Click" AutomationProperties.AcceleratorKey="F10" />
-                <Button x:Name="LaunchButton" DockPanel.Dock="Left" Tag="{x:Static local:UiText.Enter}" Content="{x:Static local:UiText.Launch}"
+                <Button x:Name="ExitButton" DockPanel.Dock="Right" VerticalAlignment="Center" Content="{x:Static local:UiText.Exit}" Tag="F10" Click="Exit_Click" AutomationProperties.AcceleratorKey="F10" />
+                <WrapPanel>
+                    <Button x:Name="LaunchButton" Tag="{x:Static local:UiText.Enter}" Content="{x:Static local:UiText.Launch}"
                         FontWeight="Bold" Background="#314C67" Margin="0,0,8,0"
                         IsDefault="True" IsEnabled="False" Click="Launch_Click" />
-                <Button x:Name="SettingsButton" DockPanel.Dock="Left" Content="{x:Static local:UiText.Settings}" Tag="F1"
-                        Click="Settings_Click" AutomationProperties.AcceleratorKey="F1" />
-                <Button x:Name="ToggleButton" HorizontalAlignment="Left" Content="{x:Static local:UiText.Pause}" Tag="F2"
-                        Click="Toggle_Click" AutomationProperties.AcceleratorKey="F2" />
+                    <Button x:Name="SettingsButton" Content="{x:Static local:UiText.Settings}" Tag="F1"
+                            Click="Settings_Click" AutomationProperties.AcceleratorKey="F1" />
+                    <Button x:Name="ToggleButton" Content="{x:Static local:UiText.Pause}" Tag="F2"
+                            Click="Toggle_Click" AutomationProperties.AcceleratorKey="F2" />
+                    <Button x:Name="ManagerButton" Content="{x:Static local:UiText.ManagerShortcut}" Tag="F3"
+                            ToolTip="{x:Static local:UiText.Manager}" Click="Manager_Click" AutomationProperties.AcceleratorKey="F3" />
+                </WrapPanel>
             </DockPanel>
         </Border>
     </Grid>

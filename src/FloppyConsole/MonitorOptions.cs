@@ -4,19 +4,23 @@ using System.Globalization;
 
 namespace FloppyConsole;
 
-internal sealed record MonitorOptions(string Root, bool IsSimulation, bool Live, string Language = "it")
+internal sealed record MonitorOptions(string Root, bool IsSimulation, bool Live, string Language = "it", bool StartInTray = false)
 {
     public static MonitorOptions Parse(string[] args, LauncherSettings? defaults = null)
     {
         defaults ??= new();
         string root = defaults.Drive + @":\";
         bool simulation = false, sourceSpecified = false;
+        bool startInTray = false;
         bool? live = null;
         string? language = null;
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i])
             {
+                case "--tray" when !startInTray:
+                    startInTray = true;
+                    break;
                 case "--test-folder" when i + 1 < args.Length && !sourceSpecified:
                     root = Path.GetFullPath(args[++i]);
                     simulation = true;
@@ -46,6 +50,6 @@ internal sealed record MonitorOptions(string Root, bool IsSimulation, bool Live,
             }
         }
         // Physical use is live by default; a test folder stays dry unless explicitly enabled.
-        return new(root, simulation, live ?? !simulation, language ?? defaults.Language);
+        return new(root, simulation, live ?? !simulation, language ?? defaults.Language, startInTray);
     }
 }

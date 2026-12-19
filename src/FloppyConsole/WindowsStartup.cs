@@ -15,6 +15,8 @@ internal sealed class WindowsStartup : IStartupRegistration
     private const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string Name = "FloppyConsole";
 
+    internal static string Command(string exe) => $"\"{exe}\" --tray";
+
     public bool Enabled
     {
         get
@@ -30,7 +32,7 @@ internal sealed class WindowsStartup : IStartupRegistration
                 var exe = Environment.ProcessPath;
                 if (exe is null || !Path.GetFileName(exe).Equals("FloppyConsole.exe", StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException();
-                key.SetValue(Name, $"\"{exe}\"", RegistryValueKind.String);
+                key.SetValue(Name, Command(exe), RegistryValueKind.String);
             }
             else key.DeleteValue(Name, throwOnMissingValue: false);
         }

@@ -28,6 +28,7 @@ internal partial class SettingsWindow : Window
         SplashChoice.IsChecked = settings.Splash;
         SoundsChoice.IsChecked = settings.Sounds;
         AnimationChoice.IsChecked = settings.LaunchAnimation;
+        AutoLaunchChoice.IsChecked = settings.AutoLaunch;
         Loaded += ReadStartup;
     }
 
@@ -58,6 +59,7 @@ internal partial class SettingsWindow : Window
             Language = LanguageChoice.SelectedIndex == 0 ? "it" : "en",
             Splash = SplashChoice.IsChecked == true,
             Sounds = SoundsChoice.IsChecked == true,
+            AutoLaunch = AutoLaunchChoice.IsChecked == true,
             LaunchAnimation = AnimationChoice.IsChecked == true
         };
         bool login = LoginChoice.IsChecked == true;

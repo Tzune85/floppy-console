@@ -21,8 +21,8 @@ Floppy Console turns physical 3.5-inch floppy disks into game cartridges for mod
 - Preserve the established DOS-inspired visual identity: navy backgrounds, aqua accents, amber cartridge title, cream pixel-art wordmark, Consolas text and square borders.
 - Display the application assembly version, not a hardcoded UI label. Development builds use the project baseline; packaging overrides it with the semantic-release version.
 - Keep the custom dark title bar, application/tray icon, tagline and keyboard shortcut footer. Preserve window dragging, resizing, maximize/restore, keyboard access and DPI behavior.
-- Start in the notification area with a silent, non-activating splash for about two seconds. Start monitoring immediately and dismiss the splash if the launcher opens. Show the launch prompt on a valid insertion. Respect Windows focus restrictions. Closing the window hides it; F10 exits. Windows session ending uses the same idempotent cancellation/tray cleanup without waiting for native I/O; never block logoff or terminate games.
-- Enter confirms launch, F2 pauses/resumes monitoring. Preserve explicit confirmation, short block animation, launch chime and distinct disk-error feedback.
+- Manual startup opens the launcher after the optional silent, non-activating two-second splash. Explicit Windows sign-in registration passes `--tray` to keep it hidden. Start monitoring immediately and dismiss the splash if the launcher opens. Show the launch prompt on a valid insertion by default. Respect Windows focus restrictions. Closing the launcher hides it. F10 exits. Windows session ending uses the same idempotent cancellation/tray cleanup without waiting for native I/O. Never block logoff or terminate games.
+- Enter confirms manual launch, F2 pauses/resumes monitoring. Preserve the short block animation, launch chime and distinct disk-error feedback.
 - Show the `DRY RUN` badge only when real launching is disabled. Normal live mode has no badge; do not make a status label look like a clickable control.
 - Avoid cosmetic effects that compromise readability or responsiveness. Keep artwork crisp. Preserve the existing visual hierarchy instead of duplicating the wordmark in the title bar.
 - The launcher supports Italian (default) and English with `--language it|en`; choose the culture once before creating windows/workers. Keep app-owned UI and error strings in both `UiStrings.resx` and `UiStrings.en.resx`. DOS technical labels, the brand and manifest values remain language-neutral. F1 and the tray open per-user settings. CLI drive and language overrides apply only to the current process. Keep launch modes and simulation paths out of settings, and never register Windows startup from the settings file.
@@ -32,9 +32,10 @@ Floppy Console turns physical 3.5-inch floppy disks into game cartridges for mod
 - Read only the root `cartridge.json` manifest for launch identification. Version 1 accepts a non-blank title of at most 100 characters, platform steam (case-insensitive), a positive unsigned 32-bit AppID and a maximum manifest size of 4 KiB.
 - Accept UTF-8 manifests with or without a BOM; count all bytes, including the BOM, toward the 4 KiB limit. Preserve the original title and record equality for revalidation. Use `DisplayTitle` in the UI and tray to collapse control/whitespace and remove invisible formatting, without changing ordinary Unicode letters. Show the fixed Steam AppID before confirmation, including the fixed URI in its tooltip; clear stale target information on ejection, pause, error or a completed attempt. The manifest title is not verified against Steam.
 - Never execute arbitrary commands, scripts, executables or URLs provided by removable media. Construct the fixed Steam URI from the validated AppID. Future platforms must resolve through locally configured, validated launch targets.
-- Physical drive mode is live by default (including double-clicking the published EXE). `--dry-run` disables actual launches. `--test-folder` defaults to dry run unless explicitly overridden by `--live`. Reject conflicting launch flags. Actual launch always requires user confirmation; re-read and validate the cartridge immediately before requesting launch and never launch from a stale prompt.
-- Offer at most one launch attempt per observed insertion. Do not rearm on pause/resume alone. Never terminate a running game automatically when its disk is removed.
-- Do not format, overwrite or write to a physical disk without explicit user action. A future writer must show the destination, confirm destructive changes and verify the resulting manifest by reading it back.
+- Physical drive mode is live by default (including double-clicking the published EXE). `--dry-run` disables actual launches. `--test-folder` defaults to dry run unless explicitly overridden by `--live`. Reject conflicting launch flags. Re-read and validate the cartridge immediately before every request, manual or automatic.
+- Require confirmation by default. The F1 automatic launch preference is off by default and only applies to a new empty-to-ready transition observed during monitoring. Keep disks already present at startup (including sign-in), pending offers, insertions detected with Cartridge Manager open and tray replays manual.
+- Offer at most one prompt or automatic attempt per observed insertion. After a successful request, reopening from the tray allows another manual confirmation and revalidation of the original cartridge. Do not rearm on pause/resume alone. Never terminate a running game automatically when its disk is removed.
+- Never format a disk. Physical writing requires an explicit action on the configured removable drive. Show the destination, confirm any overwrite and verify the resulting manifest by reading it back.
 
 ## Physical reader constraints
 
@@ -98,7 +99,8 @@ Use this backlog to retain the product discussions across coding sessions. The e
 - [x] P4 maintainability (PR #4): IT/EN resource localization, Windows session-ending cleanup, exporter edge cases and `.editorconfig`. CI passed at 2dbc4b6 (run 49632699604), including the exact GPL LICENSE package check. Maintainer passed local Italian and English WPF simulations, PowerShell exporter fixtures, real discovery across C:, D: and E: (21 manifests, zero failures), and standalone launcher logoff/login with the app in the tray: session ended promptly and the app was closed after login. Logoff during active native I/O or launch remains untested.
 - [x] Maintainer selected GNU GPL v3.0 (GPL-3.0-only); add verbatim LICENSE and optional Buy Me a Coffee funding at https://buymeacoffee.com/tzune85.
 
-- [ ] Test insertion, ejection, reinsertion and swaps using the actual USB floppy reader. Test valid cartridges, blank disks, unreadable disks and malformed manifests.
+- [x] The maintainer confirmed writing a physical cartridge on A:, ejection, reinsertion and manual replay from the tray with the same floppy still inserted.
+- [ ] Test swaps, blank disks, unreadable disks and malformed manifests using the actual USB floppy reader.
 - [ ] Complete motor/LED and readiness checks with real media, including blank/unformatted disks. Do not assume the empty-reader click identifies a specific mechanical part or proves media compatibility.
 - [x] Validate an actual Steam launch on Windows 11 with explicit confirmation using `--test-folder ... --live`: the maintainer successfully launched No Man's Sky (AppID 275850) and confirmed that closing the game leaves the consumed cartridge state intact.
 - [ ] Validate the full physical live-launch workflow, tray return and that physical ejection does not affect a running game.
@@ -130,10 +132,14 @@ Physical tests require the maintainer's hardware. Do not block hardware-independ
 
 Build a separate management view/window using the same DOS-inspired visual language. Keep the insertion/launch prompt small and focused.
 
-- [ ] Discover locally installed Steam games by reading Steam library and app manifests, including additional library folders; provide a manual title/AppID fallback.
-- [ ] Provide a searchable game selection and cartridge preview.
+- [x] Discover installed Steam apps across local fixed-drive libraries, with manual title/AppID entry. Tested with isolated VDF/ACF fixtures and local discovery.
+- [x] F3 and the tray open a separate bilingual manager with search by title/AppID, a version 1 cartridge preview and explicit JSON copy.
+- [x] Ctrl+E exports the current preview or the entire Steam library without overwriting existing files.
+- [x] F6 reads, F7 writes with explicit confirmation and read-back, and F9 dry-runs a folder cartridge. Simulation and export use fixed local subfolders only. The monitored destination shares DriveAccess and preserves pause state. Suppress the insertion only after a successful Move or Replace, before read-back and before releasing the gate, even if the UI stopped waiting.
+- [x] Add a physical destination restricted to the configured removable drive. Volume checks and manual replay are covered with simulated devices.
 - [ ] Read Cartridge: inspect the inserted disk and display its manifest, game title, platform, AppID and validation status.
-- [ ] Write Cartridge: create or update a version 1 manifest on a user-selected removable drive; confirm the destination and any overwrite, then read the written manifest back to verify it. Never silently format a disk.
+- [x] Create a version 1 manifest on a physical floppy with destination confirmation and automatic read-back. The maintainer confirmed successful writing.
+- [ ] Verify cancellation and confirmed replacement of an existing manifest on a physical floppy, including read-back. Never format a disk.
 - [ ] Test Cartridge: verify manifest readability and validity, with an explicit dry-run launch check. Distinguish a valid manifest from a comprehensive physical-media health test.
 - [ ] Coordinate the manager with the background monitor so writing or testing a disk does not unexpectedly trigger a game or competing mechanical reads.
 
@@ -150,7 +156,7 @@ Acceptance: a user can select an installed Steam game, create its cartridge, ver
 
 - [ ] Evaluate locally configured launch targets for GOG, Epic, standalone games (including Star Citizen) and emulators/ROMs. Do not accept arbitrary executable paths, commands or URLs from a floppy; resolve declarative identifiers through a local allowlist.
 - [ ] Consider local launch history and support for multiple readers, with independent insertion state and no duplicate launches.
-- [ ] Consider an optional Instant Play mode alongside the existing Retro Mode (confirmation + animation). This is a deferred proposal, not current behavior. It would change the existing confirmation safety rule and requires explicit maintainer approval and a documented opt-in design before implementation.
+- [x] Maintainer-approved automatic game launch for new insertions only, opt-in through F1 with independent animation and sound preferences. The maintainer verified automatic launch with a physical floppy. WPF dry-run tests cover manual confirmation for a disk already present at startup.
 - [ ] Consider optional CRT/scanline styling only if explicitly requested; keep the clean current design as default.
 - [ ] The previously discussed exit-on-ejection idea is deferred and not approved. The current policy remains: never automatically terminate a running game on disk removal.
 

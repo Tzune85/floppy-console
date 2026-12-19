@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -15,22 +16,47 @@ internal sealed record Cartridge(
 {
     public static Cartridge Read(string root)
     {
-        var path = Path.Combine(root, "cartridge.json");
+        var bytes = ReadBytes(Path.Combine(root, "cartridge.json"));
+        // Accept an optional UTF-8 BOM, while counting it toward the on-disk limit.
+        int offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? 3 : 0;
+        var result = JsonSerializer.Deserialize<Cartridge>(bytes.AsSpan(offset));
+        if (result is null) throw new InvalidDataException(UiText.Get("InvalidManifest"));
+        result.Validate();
+        return result;
+    }
+
+    internal void Validate()
+    {
+        if (Version != 1 || !ValidTitle(Title) || AppId == 0 ||
+            !string.Equals(Platform, "steam", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException(UiText.Get("InvalidManifest"));
+    }
+
+    internal static byte[] ReadBytes(string path)
+    {
         using var stream = File.OpenRead(path);
         const int maxSize = 4096;
         if (stream.Length > maxSize) throw new InvalidDataException(UiText.Get("ManifestTooLarge"));
         var bytes = new byte[maxSize + 1];
         int count = stream.ReadAtLeast(bytes, bytes.Length, throwOnEndOfStream: false);
         if (count > maxSize) throw new InvalidDataException(UiText.Get("ManifestTooLarge"));
-        // Accept an optional UTF-8 BOM, while counting it toward the on-disk limit.
-        int offset = count >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
-        var result = JsonSerializer.Deserialize<Cartridge>(bytes.AsSpan(offset, count - offset));
-        if (result is null || result.Version != 1 || string.IsNullOrWhiteSpace(result.Title) ||
-            result.Title.Length > 100 || !string.Equals(result.Platform, "steam", StringComparison.OrdinalIgnoreCase) ||
-            result.AppId == 0)
-            throw new InvalidDataException(UiText.Get("InvalidManifest"));
-        return result;
+        return bytes[..count];
     }
+
+    internal static bool ValidTitle(string? title) => !string.IsNullOrWhiteSpace(title) && title.Length <= 100;
+
+    internal static Cartridge? FromSteam(string? title, string? appId) =>
+        ValidTitle(title) && uint.TryParse(appId, NumberStyles.None, CultureInfo.InvariantCulture, out uint id) && id > 0
+            ? new Cartridge(1, title, "steam", id) : null;
+
+    // The preview and clipboard are plain JSON. Keep apostrophes and accents
+    // readable, but escape hidden formatting when the display title differs.
+    private static readonly JsonSerializerOptions PlainText = new()
+    {
+        WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+    private static readonly JsonSerializerOptions EscapedText = new() { WriteIndented = true };
+    internal string ManifestJson() => JsonSerializer.Serialize(this, Title == DisplayTitle ? PlainText : EscapedText);
 
     // Do not change the original manifest title: record equality must still
     // detect a swap or edit even when two titles have the same display form.

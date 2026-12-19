@@ -38,7 +38,7 @@ internal sealed class DriveAccess(IDriveProbe probe, TimeSpan? timeout = null)
     public Task<Cartridge> ReadCartridgeAsync(CancellationToken token) => RunAsync(probe.ReadCartridge, token);
     public Task<string?> ReadDescriptionAsync(CancellationToken token) => RunAsync(probe.ReadDescription, token);
 
-    private async Task<T> RunAsync<T>(Func<T> operation, CancellationToken token)
+    internal async Task<T> RunAsync<T>(Func<T> operation, CancellationToken token)
     {
         long started = Stopwatch.GetTimestamp();
         if (!await _gate.WaitAsync(_timeout, token).ConfigureAwait(false))
